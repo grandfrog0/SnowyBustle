@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Контроллер</title>
+<style>
+  :root { --c: #ef4444; --g: rgba(239,68,68,0.5); }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #13232c; color: #fff; }
+  
+  #login { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px; text-align: center; }
+  #login h1 { color: #ffd700; margin-bottom: 12px; font-size: 26px; }
+  #name { width: 100%; max-width: 300px; padding: 14px; font-size: 18px; border-radius: 10px; border: 2px solid #38bdf8; background: #1e3542; color: #fff; text-align: center; margin-bottom: 15px; user-select: text; -webkit-user-select: text; }
+  #btn { width: 100%; max-width: 300px; padding: 15px; font-size: 20px; font-weight: bold; border: none; border-radius: 10px; background: #ef4444; color: #fff; cursor: pointer; }
+  
+  #pad { display: none; width: 100%; height: 100%; position: relative; touch-action: none; }
+  #bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 2px solid var(--c); padding: 5px 16px; border-radius: 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; z-index: 10; pointer-events: none; }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+  #dot.on { background: #22c55e; }
+  
+  .zone { position: absolute; top: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; touch-action: none; }
+  #z-left { left: 0; border-right: 1px dashed rgba(255,255,255,0.15); }
+  #z-right { right: 0; }
+  .lbl { position: absolute; bottom: 18px; font-size: 13px; color: rgba(255,255,255,0.5); text-transform: uppercase; pointer-events: none; }
+  
+  .base { position: relative; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 3px solid var(--c); box-shadow: inset 0 0 18px var(--g); display: flex; align-items: center; justify-content: center; }
+  .stick { position: absolute; width: 60px; height: 60px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 12px var(--g); pointer-events: none; }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>🎄 Новый год на доске</h1>
+  <input id="name" type="text" placeholder="Введите имя" maxlength="16">
+  <button id="btn" type="button" onclick="joinGame()">ИГРАТЬ</button>
+</div>
+
+<div id="pad">
+  <div id="bar"><div id="dot"></div><span id="pname">Игрок</span></div>
+  <div class="zone" id="z-left"><div class="base" id="b-left"><div class="stick" id="s-left"></div></div><div class="lbl">Движение</div></div>
+  <div class="zone" id="z-right"><div class="base" id="b-right"><div class="stick" id="s-right"></div></div><div class="lbl">Руки</div></div>
+</div>
+
+<script>
+  const COLORS = {
+    red: ['#ef4444', 'rgba(239,68,68,0.5)'],
+    blue: ['#3b82f6', 'rgba(59,130,246,0.5)'],
+    green: ['#22c55e', 'rgba(34,197,94,0.5)'],
+    yellow: ['#eab308', 'rgba(234,179,8,0.5)']
+  };
+
+  function setColor(c) {
+    const keys = ['red', 'blue', 'green', 'yellow'];
+    const k = typeof c === 'number' ? keys[c % 4] : String(c).toLowerCase();
+    const pair = COLORS[k] || COLORS.red;
+    document.documentElement.style.setProperty('--c', pair[0]);
+    document.documentElement.style.setProperty('--g', pair[1]);
+  }
+
+  let pid = localStorage.getItem('ny_id') || ('p_' + Math.random().toString(36).slice(2, 8));
+  localStorage.setItem('ny_id', pid);
+  const nameEl = document.getElementById('name');
+  nameEl.value = localStorage.getItem('ny_name') || '';
+
+  const state = { move: { x: 0, y: 0 }, hands: { x: 0, y: 0 } };
+  let ws = null, joined = false, lastMsg = '', pname = '';
+
+  function joinGame() {
+    pname = nameEl.value.trim() || ('Игрок ' + pid.slice(-3));
+    localStorage.setItem('ny_name', pname);
+    document.getElementById('pname').textContent = pname;
+    document.getElementById('login').style.display = 'none';
+    document.getElementById('pad').style.display = 'block';
+    joined = true;
+    connectWS();
+  }
+
+  nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
+
+  function connectWS() {
+    const host = location.hostname || 'localhost';
+    try { ws = new WebSocket('ws://' + host + ':8081'); } catch (e) { return; }
+    ws.onopen = () => { document.getElementById('dot').classList.add('on'); send(true); };
+    ws.onmessage = e => {
+      try {
+        const d = JSON.parse(e.data);
+        if (d.type === 'assign_color') setColor(d.color !== undefined ? d.color : d.index);
+      } catch (err) {}
+    };
+    ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 1500); };
+  }
+
+  function initJoy(zId, bId, sId, key) {
+    const z = document.getElementById(zId), b = document.getElementById(bId), s = document.getElementById(sId);
+    let tid = null, mouse = false;
+    const R = 50;
+
+    function move(cx, cy) {
+      const r = b.getBoundingClientRect();
+      let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > R) { dx = (dx / dist) * R; dy = (dy / dist) * R; }
+      s.style.transform = `translate(${dx}px, ${dy}px)`;
+      state[key].x = +(dx / R).toFixed(2);
+      state[key].y = +(-dy / R).toFixed(2);
+    }
+
+    function reset() {
+      tid = null; mouse = false;
+      s.style.transform = 'translate(0px, 0px)';
+      state[key].x = 0; state[key].y = 0;
+    }
+
+    z.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (tid !== null) return;
+      const t = e.changedTouches[0];
+      tid = t.identifier;
+      move(t.clientX, t.clientY);
+    }, { passive: false });
+
+    z.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (let t of e.changedTouches) if (t.identifier === tid) move(t.clientX, t.clientY);
+    }, { passive: false });
+
+    const end = e => { for (let t of e.changedTouches) if (t.identifier === tid) reset(); };
+    z.addEventListener('touchend', end);
+    z.addEventListener('touchcancel', end);
+
+    z.addEventListener('mousedown', e => { mouse = true; move(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', e => { if (mouse) move(e.clientX, e.clientY); });
+    window.addEventListener('mouseup', () => { if (mouse) reset(); });
+  }
+
+  initJoy('z-left', 'b-left', 's-left', 'move');
+  initJoy('z-right', 'b-right', 's-right', 'hands');
+
+  function send(force) {
+    if (!joined || !ws || ws.readyState !== 1) return;
+    const msg = JSON.stringify({ id: pid, name: pname, move: state.move, hands: state.hands });
+    if (force || msg !== lastMsg) { ws.send(msg); lastMsg = msg; }
+  }
+  setInterval(() => send(false), 40);
+</script>
+</body>
+</html>

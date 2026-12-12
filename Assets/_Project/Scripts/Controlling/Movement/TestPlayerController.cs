@@ -3,40 +3,59 @@ using UnityEngine;
 
 public class TestPlayerController : MonoBehaviour
 {
-    public int playerSlotIndex = 0; // 0 = ÐšÑ€Ð°ÑÐ½Ñ‹Ð¹, 1 = Ð¡Ð¸Ð½Ð¸Ð¹, 2 = Ð—ÐµÐ»ÐµÐ½Ñ‹Ð¹, 3 = Ð–ÐµÐ»Ñ‚Ñ‹Ð¹
-    public float moveSpeed = 5f;
-    public Transform handsPivot;    // ÐžÐ±ÑŠÐµÐºÑ‚ Ñ€ÑƒÐº Ð¿ÐµÑ€ÑÐ¾Ð½Ð°Ð¶Ð°
+    [SerializeField] private int _playerIndex = 0;
+    [SerializeField] private Transform _model;
+    [SerializeField] private float _maxAngleDelta = 30f;
+
+    [SerializeField] private float _moveSpeed = 5f;
+
+    [SerializeField] private Transform _handsPivot;
+
+    private IPlayerInput _playerInput;
+
+    private void Awake()
+    {
+        // Ïîëó÷àåì ññûëêó íà ââîä èãðîêà (ïåðåäàåì èíäåêñ èãðîêà îò 0 äî 3)
+        _playerInput = PlayerInput.GetByIndex(_playerIndex);
+    }
 
     private void Update()
     {
-        // Ð˜Ñ‰ÐµÐ¼ Ð¸Ð³Ñ€Ð¾ÐºÐ°, ÐºÐ¾Ñ‚Ð¾Ñ€Ð¾Ð¼Ñƒ Ð²Ñ‹Ð´Ð°Ð½ ÑÑ‚Ð¾Ñ‚ ÑÐ»Ð¾Ñ‚
-        var player = LocalPartyServer.Players.Values
-            .FirstOrDefault(p => p.colorIndex == playerSlotIndex);
-
-        //if (playerSlotIndex == 0)
-        //{
-        //    Debug.Log($"player:" + player);
-        //    Debug.Log($"[{player.name}] Move: {player.move} | Hands: {player.hands}");
-        //}
-
-        if (player == null) return;
-
-        //Debug.Log(player.move);
-
-        if (player.move != Vector2.zero)
+        // Èñïîëüçóåì, òîëüêî åñëè ââîä ãîòîâ ê èñïîëüçîâàíèþ
+        if (!_playerInput.IsReady)
         {
-            Debug.Log(player.move, this);
+            return;
         }
 
-        // 1. Ð›ÐµÐ²Ñ‹Ð¹ Ð´Ð¶Ð¾Ð¹ÑÑ‚Ð¸Ðº â€” Ð´Ð²Ð¸Ð¶ÐµÐ½Ð¸Ðµ
-        Vector3 moveDir = new Vector3(player.move.x, 0f, player.move.y);
-        transform.position += moveDir * (moveSpeed * Time.deltaTime);
+        HandleMove();
+        HandleHands();
+    }
 
-        // 2. ÐŸÑ€Ð°Ð²Ñ‹Ð¹ Ð´Ð¶Ð¾Ð¹ÑÑ‚Ð¸Ðº â€” Ð½Ð°Ð¿Ñ€Ð°Ð²Ð»ÐµÐ½Ð¸Ðµ Ñ€ÑƒÐº
-        if (player.hands.sqrMagnitude > 0.05f && handsPivot != null)
+    private void HandleMove()
+    {
+        Vector3 direction = new Vector3(_playerInput.Move.x, 0f, _playerInput.Move.y);
+
+        if (direction != Vector3.zero)
         {
-            float angle = Mathf.Atan2(player.hands.x, player.hands.y) * Mathf.Rad2Deg;
-            handsPivot.rotation = Quaternion.Euler(0f, angle, 0f);
+            transform.Translate(direction * _moveSpeed * Time.deltaTime, Space.World);
+        }
+    }
+
+    private void HandleHands()
+    {
+        Vector3 vector = Vector3.ClampMagnitude(_playerInput.Hands, 1f);
+
+        if (vector.sqrMagnitude > 0.05f && _handsPivot != null)
+        {
+            float angle = Mathf.Atan2(vector.x, vector.y) * Mathf.Rad2Deg;
+            _handsPivot.rotation = Quaternion.Euler(0f, angle, 0f);
+
+            float modelAngle = Vector3.Angle(_handsPivot.forward, _model.forward);
+
+            if (modelAngle > _maxAngleDelta)
+            {
+                _model.forward = Vector3.Slerp(_model.forward, Vector3.RotateTowards(_model.forward, _handsPivot.forward, (modelAngle - _maxAngleDelta) * Mathf.Deg2Rad, 100f), 100 * Time.deltaTime);
+            }
         }
     }
 }

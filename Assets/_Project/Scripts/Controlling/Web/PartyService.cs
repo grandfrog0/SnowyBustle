@@ -181,7 +181,7 @@ public class PartyService : MonoBehaviour
             player = new PlayerInputData
             {
                 id = data.id,
-                name = data.name,
+                name = data.name.Length > 16 ? data.name.Substring(0, 16) : data.name,
                 colorIndex = assignedIndex
             };
             Players[data.id] = player;

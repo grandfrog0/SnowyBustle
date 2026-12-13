@@ -190,6 +190,7 @@
     if (force || msg !== lastMsg) { ws.send(msg); lastMsg = msg; }
   }
   setInterval(() => send(false), 40);
+  setInterval(() => send(true), 2000);
 
   window.addEventListener('pagehide', () => {
     if (!joined || !ws || ws.readyState !== 1) return;

@@ -14,6 +14,7 @@ public class MinigamesSelectionController : MonoBehaviour
     [SerializeField] private TMP_Text _titleText;
     [SerializeField] private TMP_Text _descriptionText;
     [SerializeField] private Image _bannerImage;
+    [SerializeField] private LeaderboardViewer _leaderboardViewer;
 
     [SerializeField] private List<MinigameInfo> _minigameInfos;
 
@@ -76,6 +77,6 @@ public class MinigamesSelectionController : MonoBehaviour
         _bannerImage.sprite = minigameInfo.Banner;
 
         // 3. Обновить лидерборд
-        Debug.Log($"TODO: Обновить лидерборд для {minigameInfo.Id}");
+        _leaderboardViewer.SetMinigame(minigameInfo);
     }
 }

@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7981416117962014648}
   - component: {fileID: 2489479985703258920}
   - component: {fileID: 2055039607297705397}
+  - component: {fileID: 1605977766778061661}
   m_Layer: 5
   m_Name: Leaderboard
   m_TagString: Untagged
@@ -78,6 +79,55 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 0.32
+--- !u!114 &1605977766778061661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1645759021890803549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ebc487c4ef51f5e4cab9e13ed3e0c4eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LeaderboardViewer
+  _leaderboardDto:
+    MinigameStats:
+    - Id: creepy_snowmen
+      PlayerRatings:
+      - Name: "\u041A\u043E\u0440\u0436\u0438\u043A"
+        Score: 44
+      - Name: "\u041A\u0430\u0440\u0430\u043C\u0435\u043B\u044C\u043A\u0430"
+        Score: 33
+      - Name: "\u041A\u043E\u043C\u043F\u043E\u0442"
+        Score: 22
+      - Name: "\u0414\u0435\u0434 \u043C\u043E\u0440\u043E\u0437"
+        Score: 4
+      - Name: "\u0421\u0430\u043D\u0442\u0430"
+        Score: 2
+      - Name: "\u0421\u043D\u0435\u0436\u0438\u043D\u043A\u0430"
+        Score: 2
+      - Name: "\u0421\u043D\u0435\u0436\u0438\u043D\u043A\u0430 1"
+        Score: 2
+      - Name: "\u0421\u043D\u0435\u0436\u0438\u043D\u043A\u0430 2"
+        Score: 3
+      - Name: "\u0421\u043D\u0435\u0436\u0438\u043D\u043A\u0430 3"
+        Score: 1
+      - Name: "\u0421\u043D\u0435\u0436\u0438\u043D\u043A\u0430 4"
+        Score: 1
+    - Id: gift_factory
+      PlayerRatings:
+      - Name: "\u041A\u043E\u043C\u043F\u043E\u0442"
+        Score: 14
+      - Name: "\u041A\u043E\u0440\u0436\u0438\u043A"
+        Score: 2
+  _playerRatingViewPrefab: {fileID: 5746728393608535514, guid: b5c06bc505cbb294a80a93225a113274, type: 3}
+  _playerRatingViewsParent: {fileID: 630374150848190844}
+  _title: {fileID: 0}
+  _goldenRatingConfig: {fileID: 11400000, guid: 05faa36fc393611459360c4a218188b3, type: 2}
+  _silverRatingConfig: {fileID: 11400000, guid: b49c8acc87e40564caea716a530d363e, type: 2}
+  _bronzeRatingConfig: {fileID: 11400000, guid: 3b5974f17954d284eb7ee86f7b532ee4, type: 2}
+  _defaultRatingConfig: {fileID: 11400000, guid: c570d9ca9446b2f4aa9fa56afcc12b4f, type: 2}
 --- !u!1 &3121209807272342601
 GameObject:
   m_ObjectHideFlags: 0
@@ -491,7 +541,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: -0.0000081807375}
-  m_SizeDelta: {x: 0, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &3226695716600728178
 MonoBehaviour:
@@ -508,10 +558,10 @@ MonoBehaviour:
   m_Padding:
     m_Left: 50
     m_Right: 50
-    m_Top: 50
+    m_Top: 75
     m_Bottom: 50
   m_ChildAlignment: 0
-  m_Spacing: 20
+  m_Spacing: 45
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 1

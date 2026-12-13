@@ -6,7 +6,7 @@ using System.Linq;
 public class MinigameStatDto
 {
     public string Id;
-    public List<PlayerRating> PlayerRatings;
+    public List<PlayerRating> PlayerRatings = new();
 
     public void AddRating(PlayerRating rating)
     {

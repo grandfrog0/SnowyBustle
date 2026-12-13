@@ -4,11 +4,10 @@ using System.Collections.Generic;
 using System.Linq;
 using TMPro;
 using UnityEngine;
+using Zenject;
 
 public class LeaderboardViewer : MonoBehaviour
 {
-    [SerializeField] private LeaderboardDto _leaderboardDto;
-
     [SerializeField] private PlayerRatingView _playerRatingViewPrefab;
     [SerializeField] private RectTransform _playerRatingViewsParent;
     [SerializeField] private TMP_Text _title;
@@ -20,6 +19,8 @@ public class LeaderboardViewer : MonoBehaviour
 
     private List<PlayerRatingView> _playerRatingViews = new();
 
+    [Inject] private LeaderboardContainer _leaderboardContainer;
+
     public void SetMinigame(MinigameInfo minigameInfo)
     {
         // пересоздать все под мини-игру
@@ -27,7 +28,7 @@ public class LeaderboardViewer : MonoBehaviour
 
         _title.text = $"{minigameInfo.Name}";
 
-        MinigameStatDto minigameStat = _leaderboardDto.MinigameStats.FirstOrDefault(x => x.Id == minigameInfo.Id);
+        MinigameStatDto minigameStat = _leaderboardContainer.LeaderboardDto.MinigameStats.FirstOrDefault(x => x.Id == minigameInfo.Id);
 
         if (minigameStat == null)
         {

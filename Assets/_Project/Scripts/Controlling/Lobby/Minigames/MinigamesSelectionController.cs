@@ -22,7 +22,7 @@ public class MinigamesSelectionController : MonoBehaviour
     private int _selectedIndex;
     private MinigameInfo _current;
 
-    private void Awake()
+    private void Start()
     {
         SetMinigame(_minigameInfos[0]);
         Select();

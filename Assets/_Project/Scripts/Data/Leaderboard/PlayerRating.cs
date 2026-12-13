@@ -3,6 +3,6 @@
 [Serializable]
 public class PlayerRating
 {
-    public string Name;
+    public string Name = string.Empty;
     public int Score;
 }

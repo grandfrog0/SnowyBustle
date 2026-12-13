@@ -9,5 +9,11 @@ public class GameInstaller : MonoInstaller
             .FromNewComponentOnNewGameObject()
             .AsSingle()
             .NonLazy();
+
+
+        Container.Bind<LeaderboardContainer>()
+            .FromNewComponentOnNewGameObject()
+            .AsSingle()
+            .NonLazy();
     }
 }

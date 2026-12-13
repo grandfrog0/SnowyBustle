@@ -5,5 +5,5 @@ using UnityEngine;
 [Serializable]
 public class LeaderboardDto
 {
-    public List<MinigameStatDto> MinigameStats;
+    public List<MinigameStatDto> MinigameStats = new();
 }

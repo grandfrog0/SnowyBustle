@@ -1,9 +1,8 @@
 using System.Linq;
 using UnityEngine;
 
-public class TestPlayerController : MonoBehaviour
+public class TestPlayerController : PlayerObject
 {
-    [SerializeField] private int _playerIndex = 0;
     [SerializeField] private Transform _model;
     [SerializeField] private float _maxAngleDelta = 30f;
 
@@ -11,22 +10,8 @@ public class TestPlayerController : MonoBehaviour
 
     [SerializeField] private Transform _handsPivot;
 
-    private IPlayerInput _playerInput;
-
-    private void Awake()
+    protected override void HandleUpdate()
     {
-        // Получаем ссылку на ввод игрока (передаем индекс игрока от 0 до 3)
-        _playerInput = PlayerInput.GetByIndex(_playerIndex);
-    }
-
-    private void Update()
-    {
-        // Используем, только если ввод готов к использованию
-        if (!_playerInput.IsReady)
-        {
-            return;
-        }
-
         HandleMove();
         HandleHands();
     }

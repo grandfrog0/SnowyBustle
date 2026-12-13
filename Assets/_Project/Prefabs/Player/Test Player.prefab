@@ -166,6 +166,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TestPlayerController
   _playerIndex: 0
+  _playerView: {fileID: 4209753451465189696}
   _model: {fileID: 4679191348261910395}
   _maxAngleDelta: 30
   _moveSpeed: 5
@@ -182,10 +183,6 @@ PrefabInstance:
       propertyPath: bodyRoot
       value: 
       objectReference: {fileID: 4679191348261910395}
-    - target: {fileID: 5499283168367074665, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}
-      propertyPath: armRadius
-      value: 0.2
-      objectReference: {fileID: 0}
     - target: {fileID: 7475933415187315180, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}
       propertyPath: _target
       value: 
@@ -250,15 +247,22 @@ PrefabInstance:
       propertyPath: bodyRoot
       value: 
       objectReference: {fileID: 4679191348261910395}
-    - target: {fileID: 9198922949619210763, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}
-      propertyPath: armRadius
-      value: 0.2
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}
+--- !u!114 &4209753451465189696 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2647661902152899686, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}
+  m_PrefabInstance: {fileID: 2220958569998988582}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 472809422b3076441afb40383eab2252, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerView
 --- !u!4 &8020078878343497387 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8187373913137820557, guid: 76036d0699b53214a907c0b0468d1df7, type: 3}

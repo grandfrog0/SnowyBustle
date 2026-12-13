@@ -7,7 +7,6 @@ public class NoodleArm : MonoBehaviour
     [SerializeField] private int iterations = 10;
     [SerializeField] private float tolerance = 0.001f;
     [SerializeField] private float followSpeed = 12f; // "ленивость" лапши
-    [SerializeField] private float wobble = 0.05f;
 
     private Vector3[] _pos;
     private float[] _len;
@@ -24,6 +23,11 @@ public class NoodleArm : MonoBehaviour
 
     private void Awake()
     {
+        if (bodyRoot == null)
+        {
+            bodyRoot = transform;
+        }
+
         int n = joints.Length;
         _pos = new Vector3[n];
         _len = new float[n - 1];

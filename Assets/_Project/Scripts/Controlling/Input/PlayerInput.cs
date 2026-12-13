@@ -1,5 +1,4 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 
 public class PlayerInput : IPlayerInput
@@ -9,15 +8,20 @@ public class PlayerInput : IPlayerInput
         return new PlayerInput(index);
     }
 
+    public static IPlayerInput FromData(PartyService.PlayerInputData playerInputData)
+    {
+        return new PlayerInput(playerInputData);
+    }
+
     public string Id => PlayerInputData.id;
     public string Name => PlayerInputData.name;
-    public int ColorIndex => PlayerInputData.colorIndex;
+    public int Index => PlayerInputData.colorIndex;
     public Vector2 Move => PlayerInputData.move;
     public Vector2 Hands => PlayerInputData.hands;
 
-    public bool IsReady => PlayerInputData != null;
+    public bool IsReady => PlayerInputData != null && PlayerInputData.isConnected;
 
-    private int _index;
+    private readonly int _index;
     private PartyService.PlayerInputData PlayerInputData
     {
         get
@@ -34,5 +38,10 @@ public class PlayerInput : IPlayerInput
     private PlayerInput(int index)
     {
         _index = index;
+    }
+
+    private PlayerInput(PartyService.PlayerInputData playerInputData)
+    {
+        _playerInputData = playerInputData;
     }
 }

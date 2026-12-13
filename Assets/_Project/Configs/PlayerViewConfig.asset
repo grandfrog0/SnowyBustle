@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0119a98c4f3c26e4199213e7a5d98e9e, type: 3}
+  m_Name: PlayerViewConfig
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerViewConfig
+  <MainColors>k__BackingField:
+  - {r: 0.9568628, g: 0.17254902, b: 0.17254902, a: 1}
+  - {r: 0.17254898, g: 0.46928868, b: 0.95686275, a: 1}
+  - {r: 0.102719784, g: 0.86415094, b: 0.18670061, a: 1}
+  - {r: 0.95686275, g: 0.8843156, b: 0.17254898, a: 1}
+  <SecondColors>k__BackingField:
+  - {r: 0.6528301, g: 0.11701665, b: 0.11701665, a: 1}
+  - {r: 0.1342043, g: 0.34562168, b: 0.690566, a: 1}
+  - {r: 0.09843354, g: 0.6603774, b: 0.16215916, a: 1}
+  - {r: 0.82641506, g: 0.70897526, b: 0.123182535, a: 1}
+  <Faces>k__BackingField:
+  - {fileID: 2800000, guid: 3f1bbcfc55ec2c34da99e8732f50670a, type: 3}
+  - {fileID: 2800000, guid: c177b50637531124ca7c8fe027408c2c, type: 3}
+  - {fileID: 2800000, guid: 815667eaaa5e5ba44bdc66c31f91e782, type: 3}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -16,15 +17,26 @@ using ZXing.QrCode;
 
 public class PartyService : MonoBehaviour
 {
+    public event Action<IPlayerInput> OnPlayerConnected;
+    public event Action<IPlayerInput> OnPlayerDisconnected;
+
+    public event Action<string> OnUrlCreated;
+    public string FullUrl { get; private set; }
+
     [Header("Настройки сети")]
     [SerializeField] private int _httpPort = 8080;
     [SerializeField] private int _wsPort = 8081;
+    [SerializeField] private float _playerTimeoutSeconds = 10f;
 
-    [Header("UI для QR-кода")]
-    [SerializeField] private RawImage _qrCodeImage;
+    private const int MaxPlayers = 4;
 
     private readonly ConcurrentQueue<Action> _mainThreadActions = new ConcurrentQueue<Action>();
     private readonly Dictionary<string, IWebSocketConnection> _playerSockets = new Dictionary<string, IWebSocketConnection>();
+
+    private readonly Dictionary<string, float> _playerInactivity = new Dictionary<string, float>();
+    private readonly HashSet<string> _playerInactivityIds = new HashSet<string>();
+
+    private readonly List<string> _inactivePlayerIds = new List<string>();
 
     private HttpListener _httpListener;
     private Thread _httpThread;
@@ -38,6 +50,7 @@ public class PartyService : MonoBehaviour
         public int colorIndex;
         public Vector2 move;
         public Vector2 hands;
+        public bool isConnected = true;
 
         public void Update(PlayerInputData other)
         {
@@ -59,6 +72,7 @@ public class PartyService : MonoBehaviour
     [Serializable]
     private class PacketJson
     {
+        public string type;
         public string id;
         public string name;
         public Vec2Json move;
@@ -69,15 +83,12 @@ public class PartyService : MonoBehaviour
 
     private void Start()
     {
-        DontDestroyOnLoad(gameObject);
-
         _htmlContent = LoadControllerHtml();
 
         string localIp = GetLocalIPv4();
-        string fullUrl = $"http://{localIp}:{_httpPort}/";
-        Debug.Log("Ссылка для игроков: " + fullUrl);
-
-        if (_qrCodeImage != null) _qrCodeImage.texture = GenerateQrCode(fullUrl);
+        FullUrl = $"http://{localIp}:{_httpPort}/";
+        Debug.Log("Ссылка для игроков: " + FullUrl);
+        OnUrlCreated?.Invoke(FullUrl);
 
         StartHttpServer();
         StartWebSocketServer();
@@ -89,6 +100,8 @@ public class PartyService : MonoBehaviour
         {
             action?.Invoke();
         }
+
+        DisconnectInactivePlayers();
     }
 
     private void OnApplicationQuit()
@@ -144,17 +157,27 @@ public class PartyService : MonoBehaviour
         _webSocketServer.Start(socket =>
         {
             socket.OnMessage = message => _mainThreadActions.Enqueue(() => HandleClientMessage(socket, message));
+            socket.OnClose = () => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
+            socket.OnError = exception => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
         });
     }
 
     private void HandleClientMessage(IWebSocketConnection socket, string json)
     {
         PacketJson data = JsonUtility.FromJson<PacketJson>(json);
-        if (data == null || string.IsNullOrEmpty(data.id)) return;
+        if (data == null) return;
+
+        if (data.type == "leave")
+        {
+            if (!string.IsNullOrEmpty(data.id)) HandlePlayerLeave(socket, data.id);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(data.id)) return;
 
         if (!Players.TryGetValue(data.id, out PlayerInputData player))
         {
-            int assignedIndex = Players.Count % 4;
+            int assignedIndex = GetFreeIndex();
             player = new PlayerInputData
             {
                 id = data.id,
@@ -162,11 +185,19 @@ public class PartyService : MonoBehaviour
                 colorIndex = assignedIndex
             };
             Players[data.id] = player;
+
+            OnPlayerConnected?.Invoke(PlayerInput.FromData(player));
             Debug.Log($"[Сервер] Подключился {player.name} (Цвет #{assignedIndex})");
         }
 
         if (!_playerSockets.TryGetValue(data.id, out IWebSocketConnection savedSocket) || savedSocket != socket)
         {
+            if (savedSocket != null && savedSocket != socket)
+            {
+                SendToSocket(savedSocket, "{\"type\":\"kick\"}");
+                CloseSocket(savedSocket);
+            }
+
             _playerSockets[data.id] = socket;
             socket.Send($"{{\"type\":\"assign_color\",\"index\":{player.colorIndex}}}");
         }
@@ -174,6 +205,111 @@ public class PartyService : MonoBehaviour
         player.name = data.name;
         if (data.move != null) player.move = new Vector2(data.move.x, data.move.y);
         if (data.hands != null) player.hands = new Vector2(data.hands.x, data.hands.y);
+        _playerInactivity[data.id] = 0f;
+        _playerInactivityIds.Add(data.id);
+    }
+
+    public void DisconnectPlayer(IPlayerInput playerInput)
+    {
+        if (playerInput != null) DisconnectPlayer(playerInput.Id);
+    }
+
+    public void DisconnectPlayer(string playerId)
+    {
+        if (string.IsNullOrEmpty(playerId)) return;
+        if (!Players.TryGetValue(playerId, out PlayerInputData player)) return;
+
+        _playerSockets.TryGetValue(playerId, out IWebSocketConnection socket);
+        if (socket != null) SendToSocket(socket, "{\"type\":\"kick\"}");
+
+        RemovePlayer(player);
+        CloseSocket(socket);
+    }
+
+    private void HandleSocketClosed(IWebSocketConnection socket)
+    {
+        string playerId = _playerSockets.FirstOrDefault(pair => pair.Value == socket).Key;
+        if (string.IsNullOrEmpty(playerId)) return;
+        if (!Players.TryGetValue(playerId, out PlayerInputData player)) return;
+
+        RemovePlayer(player);
+    }
+
+    private void HandlePlayerLeave(IWebSocketConnection socket, string playerId)
+    {
+        if (!_playerSockets.TryGetValue(playerId, out IWebSocketConnection savedSocket) || savedSocket != socket) return;
+
+        DisconnectPlayer(playerId);
+    }
+
+    private void DisconnectInactivePlayers()
+    {
+        if (_playerTimeoutSeconds <= 0f) return;
+
+        _inactivePlayerIds.Clear();
+        foreach (string playerId in _playerSockets.Keys)
+        {
+            float inactivity = _playerInactivity[playerId] + Time.unscaledDeltaTime;
+            _playerInactivity[playerId] = inactivity;
+
+            if (inactivity >= _playerTimeoutSeconds) _inactivePlayerIds.Add(playerId);
+        }
+
+        foreach (string inactivePlayerId in _inactivePlayerIds)
+        {
+            DisconnectPlayer(inactivePlayerId);
+        }
+    }
+
+    private void RemovePlayer(PlayerInputData player)
+    {
+        player.isConnected = false;
+        player.move = Vector2.zero;
+        player.hands = Vector2.zero;
+
+        Players.Remove(player.id);
+        _playerSockets.Remove(player.id);
+        _playerInactivity.Remove(player.id);
+        _playerInactivityIds.Remove(player.id);
+
+        OnPlayerDisconnected?.Invoke(PlayerInput.FromData(player));
+        Debug.Log($"[Сервер] Отключился {player.name} (Цвет #{player.colorIndex})");
+    }
+
+    private int GetFreeIndex()
+    {
+        for (int index = 0; index < MaxPlayers; index++)
+        {
+            if (!Players.Values.Any(player => player.colorIndex == index)) return index;
+        }
+
+        return Players.Count % MaxPlayers;
+    }
+
+    private void SendToSocket(IWebSocketConnection socket, string message)
+    {
+        try
+        {
+            socket.Send(message);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"[Сервер] Не удалось отправить сообщение: {exception.Message}");
+        }
+    }
+
+    private void CloseSocket(IWebSocketConnection socket)
+    {
+        if (socket == null) return;
+
+        try
+        {
+            socket.Close();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"[Сервер] Не удалось закрыть соединение: {exception.Message}");
+        }
     }
 
     private string GetLocalIPv4()
@@ -224,19 +360,5 @@ public class PartyService : MonoBehaviour
         }
 
         return false;
-    }
-
-    private Texture2D GenerateQrCode(string text)
-    {
-        BarcodeWriter writer = new BarcodeWriter
-        {
-            Format = BarcodeFormat.QR_CODE,
-            Options = new QrCodeEncodingOptions { Height = 256, Width = 256, Margin = 1 }
-        };
-        Color32[] pixels = writer.Write(text);
-        Texture2D texture = new Texture2D(256, 256);
-        texture.SetPixels32(pixels);
-        texture.Apply();
-        return texture;
     }
 }

@@ -18,6 +18,7 @@
   #bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 2px solid var(--c); padding: 5px 16px; border-radius: 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; z-index: 10; pointer-events: none; }
   #dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
   #dot.on { background: #22c55e; }
+  #leave { position: absolute; top: 8px; right: 10px; z-index: 20; padding: 8px 14px; font-size: 14px; font-weight: bold; border: 2px solid #ef4444; border-radius: 20px; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; }
   
   .zone { position: absolute; top: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; touch-action: none; }
   #z-left { left: 0; border-right: 1px dashed rgba(255,255,255,0.15); }
@@ -37,6 +38,7 @@
 </div>
 
 <div id="pad">
+  <button id="leave" type="button" onclick="leaveGame()">Выйти</button>
   <div id="bar"><div id="dot"></div><span id="pname">Игрок</span></div>
   <div class="zone" id="z-left"><div class="base" id="b-left"><div class="stick" id="s-left"></div></div><div class="lbl">Движение</div></div>
   <div class="zone" id="z-right"><div class="base" id="b-right"><div class="stick" id="s-right"></div></div><div class="lbl">Руки</div></div>
@@ -64,31 +66,74 @@
   nameEl.value = localStorage.getItem('ny_name') || '';
 
   const state = { move: { x: 0, y: 0 }, hands: { x: 0, y: 0 } };
-  let ws = null, joined = false, lastMsg = '', pname = '';
+  let ws = null, joined = false, lastMsg = '', pname = '', leaving = false;
+  const joyResets = [];
 
   function joinGame() {
+    if (joined) return;
     pname = nameEl.value.trim() || ('Игрок ' + pid.slice(-3));
     localStorage.setItem('ny_name', pname);
     document.getElementById('pname').textContent = pname;
     document.getElementById('login').style.display = 'none';
     document.getElementById('pad').style.display = 'block';
+    leaving = false;
     joined = true;
     connectWS();
+  }
+
+  function leaveGame() {
+    if (!joined) return;
+    leaving = true;
+    joined = false;
+    try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'leave', id: pid })); } catch (e) {}
+    if (ws) {
+      const socket = ws;
+      ws = null;
+      try { socket.close(); } catch (e) {}
+    }
+    showLogin();
+  }
+
+  function showLogin() {
+    document.getElementById('pad').style.display = 'none';
+    document.getElementById('login').style.display = 'flex';
+    document.getElementById('dot').classList.remove('on');
+    joyResets.forEach(reset => reset());
+  }
+
+  function onKicked() {
+    if (leaving) return;
+    leaving = true;
+    joined = false;
+    const socket = ws;
+    ws = null;
+    try { if (socket) socket.close(); } catch (e) {}
+    showLogin();
   }
 
   nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') joinGame(); });
 
   function connectWS() {
+    if (leaving || !joined) return;
     const host = location.hostname || 'localhost';
-    try { ws = new WebSocket('ws://' + host + ':8081'); } catch (e) { return; }
-    ws.onopen = () => { document.getElementById('dot').classList.add('on'); send(true); };
+    try { ws = new WebSocket('ws://' + host + ':8081'); } catch (e) { setTimeout(connectWS, 1500); return; }
+    ws.onopen = () => {
+      if (leaving || !joined) { try { ws.close(); } catch (e) {} return; }
+      document.getElementById('dot').classList.add('on');
+      send(true);
+    };
     ws.onmessage = e => {
       try {
         const d = JSON.parse(e.data);
         if (d.type === 'assign_color') setColor(d.color !== undefined ? d.color : d.index);
+        if (d.type === 'kick') onKicked();
       } catch (err) {}
     };
-    ws.onclose = () => { document.getElementById('dot').classList.remove('on'); setTimeout(connectWS, 1500); };
+    ws.onclose = () => {
+      document.getElementById('dot').classList.remove('on');
+      if (leaving || !joined) return;
+      setTimeout(connectWS, 1500);
+    };
   }
 
   function initJoy(zId, bId, sId, key) {
@@ -132,6 +177,8 @@
     z.addEventListener('mousedown', e => { mouse = true; move(e.clientX, e.clientY); });
     window.addEventListener('mousemove', e => { if (mouse) move(e.clientX, e.clientY); });
     window.addEventListener('mouseup', () => { if (mouse) reset(); });
+
+    joyResets.push(reset);
   }
 
   initJoy('z-left', 'b-left', 's-left', 'move');
@@ -143,6 +190,11 @@
     if (force || msg !== lastMsg) { ws.send(msg); lastMsg = msg; }
   }
   setInterval(() => send(false), 40);
+
+  window.addEventListener('pagehide', () => {
+    if (!joined || !ws || ws.readyState !== 1) return;
+    try { ws.send(JSON.stringify({ type: 'leave', id: pid })); } catch (e) {}
+  });
 </script>
 </body>
 </html>

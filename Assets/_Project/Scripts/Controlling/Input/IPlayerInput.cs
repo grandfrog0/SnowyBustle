@@ -19,7 +19,7 @@ public interface IPlayerInput
     /// <summary>
     /// Индекс игрока [0-3]
     /// </summary>
-    int ColorIndex { get; }
+    int Index { get; }
 
     /// <summary>
     /// Вектор движения (левый джойстик)

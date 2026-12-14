@@ -22,9 +22,9 @@ public class MinigamesSelectionController : MonoBehaviour
     private int _selectedIndex;
     private MinigameInfo _current;
 
-    private void Start()
+    public void Initialize(MinigameInfo startMinigame)
     {
-        SetMinigame(_minigameInfos[0]);
+        SetMinigame(startMinigame ?? _minigameInfos[0]);
         Select();
     }
 

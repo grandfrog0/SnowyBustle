@@ -12,7 +12,7 @@ public class MinigameStatDto
     {
         PlayerRating old = PlayerRatings.FirstOrDefault(x => x.Name == rating.Name);
 
-        if (old != null)
+        if (old != null && old.Score < rating.Score)
         {
             PlayerRatings.Remove(old);
         }

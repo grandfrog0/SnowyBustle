@@ -17,10 +17,16 @@ public class LobbyPlayersService : MonoBehaviour
 
     private void Start()
     {
-        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
+        foreach (var p in PartyService.Players)
+        {
+            OnPlayerLobbyConnected(PlayerInput.FromData(p.Value));
+        }
 
         _partyService.OnPlayerConnected += OnPlayerLobbyConnected;
         _partyService.OnPlayerDisconnected += OnPlayerLobbyDisconnected;
+
+        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
+        _minigamesSelectionController.Initialize(_minigameDataContainer.Info);
     }
 
     private void OnDestroy()

@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/LobbyScene.unity
     guid: 3838a00d3f4bdf64db9ee1de9fc1a87a
+  - enabled: 1
+    path: Assets/_Project/Scenes/WebTest.unity
+    guid: 1c2febd1595eeea49add2a4053ea3f1a
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -11,6 +11,7 @@ public class PlayerLobbyView : MonoBehaviour
     [SerializeField] private PressableButton _kickButton;
     [SerializeField] private Canvas _localCanvas;
 
+    public IPlayerInput PlayerInput => _playerInput;
     private IPlayerInput _playerInput;
 
     private void OnEnable()

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using Zenject;
 
@@ -6,12 +8,17 @@ public class LobbyPlayersService : MonoBehaviour
 {
     [SerializeField] private PlayerLobbyView _playerLobbyViewPrefab;
     [SerializeField] private List<Transform> _spawnPoints;
+    [SerializeField] private TMP_Text _buttonStartText;
+    [SerializeField] private MinigamesSelectionController _minigamesSelectionController;
     [Inject] private PartyService _partyService;
+    [Inject] private MinigameDataContainer _minigameDataContainer;
 
     private readonly Dictionary<string, PlayerLobbyView> _playerViews = new();
 
     private void Start()
     {
+        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
+
         _partyService.OnPlayerConnected += OnPlayerLobbyConnected;
         _partyService.OnPlayerDisconnected += OnPlayerLobbyDisconnected;
     }
@@ -37,6 +44,8 @@ public class LobbyPlayersService : MonoBehaviour
         view.KickRequested += OnPlayerKickRequested;
 
         _playerViews[playerInput.Id] = view;
+
+        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
     }
 
     private void OnPlayerLobbyDisconnected(IPlayerInput playerInput)
@@ -46,10 +55,22 @@ public class LobbyPlayersService : MonoBehaviour
         view.KickRequested -= OnPlayerKickRequested;
         _playerViews.Remove(playerInput.Id);
         Destroy(view.gameObject);
+
+        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
     }
 
     private void OnPlayerKickRequested(IPlayerInput playerInput)
     {
         _partyService.DisconnectPlayer(playerInput);
+    }
+
+    public void TryStart()
+    {
+        _buttonStartText.text = _playerViews.Count < 2 || _playerViews.Count > 4 ? "Минимум 2 игрока" : "Играть";
+
+        if (_playerViews.Count >= 2 && _playerViews.Count <= 4)
+        {
+            _minigameDataContainer.SetMinigame(_minigamesSelectionController.Current, _playerViews.Select(x => x.Value.PlayerInput).ToList());
+        }
     }
 }

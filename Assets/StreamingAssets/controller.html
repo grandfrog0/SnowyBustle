@@ -3,36 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Контроллер</title>
+<title>SnowyBustle</title>
 <style>
-  :root { --c: #ef4444; --g: rgba(239,68,68,0.5); }
+  :root { --c: #ef4444; }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; -webkit-user-select: none; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #13232c; color: #fff; }
-  
-  #login { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px; text-align: center; }
-  #login h1 { color: #ffd700; margin-bottom: 12px; font-size: 26px; }
-  #name { width: 100%; max-width: 300px; padding: 14px; font-size: 18px; border-radius: 10px; border: 2px solid #38bdf8; background: #1e3542; color: #fff; text-align: center; margin-bottom: 15px; user-select: text; -webkit-user-select: text; }
-  #btn { width: 100%; max-width: 300px; padding: 15px; font-size: 20px; font-weight: bold; border: none; border-radius: 10px; background: #ef4444; color: #fff; cursor: pointer; }
-  
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1b1f26; color: #e8e8e8; }
+
+  #login { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px; }
+  #login h1 { margin-bottom: 24px; font-size: 24px; font-weight: 600; }
+  #name { width: 100%; max-width: 300px; padding: 12px; font-size: 17px; border-radius: 6px; border: 1px solid #3a4049; background: #262b33; color: #e8e8e8; text-align: center; margin-bottom: 12px; user-select: text; -webkit-user-select: text; }
+  #name::placeholder { color: #7b828c; }
+  #btn { width: 100%; max-width: 300px; padding: 14px; font-size: 17px; font-weight: 600; border: none; border-radius: 6px; background: var(--c); color: #fff; cursor: pointer; }
+  #btn:active { opacity: 0.8; }
+
   #pad { display: none; width: 100%; height: 100%; position: relative; touch-action: none; }
-  #bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); border: 2px solid var(--c); padding: 5px 16px; border-radius: 20px; font-weight: bold; display: flex; align-items: center; gap: 8px; z-index: 10; pointer-events: none; }
-  #dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; }
+  #bar { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 6px; background: #262b33; display: flex; align-items: center; gap: 8px; font-size: 14px; z-index: 10; pointer-events: none; }
+  #dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; }
   #dot.on { background: #22c55e; }
-  #leave { position: absolute; top: 8px; right: 10px; z-index: 20; padding: 8px 14px; font-size: 14px; font-weight: bold; border: 2px solid #ef4444; border-radius: 20px; background: rgba(0,0,0,0.6); color: #fff; cursor: pointer; }
-  
+  #leave { position: absolute; top: 12px; right: 12px; z-index: 20; padding: 6px 12px; font-size: 14px; border: 1px solid #3a4049; border-radius: 6px; background: #262b33; color: #e8e8e8; cursor: pointer; }
+
   .zone { position: absolute; top: 0; width: 50%; height: 100%; display: flex; align-items: center; justify-content: center; touch-action: none; }
-  #z-left { left: 0; border-right: 1px dashed rgba(255,255,255,0.15); }
+  #z-left { left: 0; }
   #z-right { right: 0; }
-  .lbl { position: absolute; bottom: 18px; font-size: 13px; color: rgba(255,255,255,0.5); text-transform: uppercase; pointer-events: none; }
-  
-  .base { position: relative; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 3px solid var(--c); box-shadow: inset 0 0 18px var(--g); display: flex; align-items: center; justify-content: center; }
-  .stick { position: absolute; width: 60px; height: 60px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 12px var(--g); pointer-events: none; }
+  .lbl { position: absolute; bottom: 20px; font-size: 13px; color: #7b828c; pointer-events: none; }
+
+  .base { position: relative; width: 130px; height: 130px; border-radius: 50%; background: #262b33; border: 2px solid #3a4049; display: flex; align-items: center; justify-content: center; }
+  .stick { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: var(--c); pointer-events: none; }
 </style>
 </head>
 <body>
 
 <div id="login">
-  <h1>🎄 Новый год на доске</h1>
+  <h1>SnowyBustle</h1>
   <input id="name" type="text" placeholder="Введите имя" maxlength="16">
   <button id="btn" type="button" onclick="joinGame()">ИГРАТЬ</button>
 </div>
@@ -46,18 +48,16 @@
 
 <script>
   const COLORS = {
-    red: ['#ef4444', 'rgba(239,68,68,0.5)'],
-    blue: ['#3b82f6', 'rgba(59,130,246,0.5)'],
-    green: ['#22c55e', 'rgba(34,197,94,0.5)'],
-    yellow: ['#eab308', 'rgba(234,179,8,0.5)']
+    red: '#ef4444',
+    blue: '#3b82f6',
+    green: '#22c55e',
+    yellow: '#eab308'
   };
 
   function setColor(c) {
     const keys = ['red', 'blue', 'green', 'yellow'];
     const k = typeof c === 'number' ? keys[c % 4] : String(c).toLowerCase();
-    const pair = COLORS[k] || COLORS.red;
-    document.documentElement.style.setProperty('--c', pair[0]);
-    document.documentElement.style.setProperty('--g', pair[1]);
+    document.documentElement.style.setProperty('--c', COLORS[k] || COLORS.red);
   }
 
   let pid = localStorage.getItem('ny_id') || ('p_' + Math.random().toString(36).slice(2, 8));

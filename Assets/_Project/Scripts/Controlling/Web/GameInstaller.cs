@@ -15,5 +15,11 @@ public class GameInstaller : MonoInstaller
             .FromNewComponentOnNewGameObject()
             .AsSingle()
             .NonLazy();
+
+
+        Container.Bind<MinigameDataContainer>()
+            .FromNewComponentOnNewGameObject()
+            .AsSingle()
+            .NonLazy();
     }
 }

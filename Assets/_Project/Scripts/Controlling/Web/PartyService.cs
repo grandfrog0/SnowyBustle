@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -11,6 +12,7 @@ using System.Threading;
 using Fleck;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 using ZXing;
 using ZXing.QrCode;
@@ -81,17 +83,43 @@ public class PartyService : MonoBehaviour
 
     public static readonly Dictionary<string, PlayerInputData> Players = new Dictionary<string, PlayerInputData>();
 
+    private static readonly IPEndPoint DefaultRouteProbe = new IPEndPoint(IPAddress.Parse("8.8.8.8"), 53);
+
     private void Start()
     {
-        _htmlContent = LoadControllerHtml();
+        StartCoroutine(StartServerRoutine());
+    }
 
+    private IEnumerator StartServerRoutine()
+    {
+        // На Android controller.html лежит внутри APK, поэтому читаем его через UnityWebRequest.
+        yield return LoadControllerHtml();
+
+        StartHttpServer();
+        StartWebSocketServer();
+
+        string localIp = PublishUrl(null);
+
+        // Если сеть на устройстве поднялась позже запуска приложения (типично для Android-панелей),
+        // ждём появления реального LAN-адреса вместо 127.0.0.1.
+        float deadline = Time.unscaledTime + 30f;
+        while (localIp.StartsWith("127.") && Time.unscaledTime < deadline)
+        {
+            yield return new WaitForSecondsRealtime(2f);
+            localIp = PublishUrl(localIp);
+        }
+    }
+
+    private string PublishUrl(string previousIp)
+    {
         string localIp = GetLocalIPv4();
+        if (previousIp == localIp) return localIp;
+
         FullUrl = $"http://{localIp}:{_httpPort}/";
         Debug.Log("Ссылка для игроков: " + FullUrl);
         OnUrlCreated?.Invoke(FullUrl);
 
-        StartHttpServer();
-        StartWebSocketServer();
+        return localIp;
     }
 
     private void Update()
@@ -110,20 +138,55 @@ public class PartyService : MonoBehaviour
         _webSocketServer?.Dispose();
     }
 
-    private string LoadControllerHtml()
+    private IEnumerator LoadControllerHtml()
     {
-        string htmlPath = Path.Combine(Application.streamingAssetsPath, "controller.html");
-        if (File.Exists(htmlPath)) return File.ReadAllText(htmlPath, Encoding.UTF8);
+        string htmlPath = Application.streamingAssetsPath + "/controller.html";
 
-        Debug.LogError("Не найден файл: " + htmlPath);
-        return null;
+        // Windows / macOS / Linux: StreamingAssets — обычная папка на диске.
+        if (!htmlPath.Contains("://"))
+        {
+            if (File.Exists(htmlPath))
+            {
+                _htmlContent = File.ReadAllText(htmlPath, Encoding.UTF8);
+            }
+            else
+            {
+                Debug.LogError("Не найден файл: " + htmlPath);
+            }
+
+            yield break;
+        }
+
+        // Android / WebGL: StreamingAssets упакованы в APK (jar:file://...), File.ReadAllText там не работает.
+        using (UnityWebRequest request = UnityWebRequest.Get(htmlPath))
+        {
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                _htmlContent = request.downloadHandler.text;
+            }
+            else
+            {
+                Debug.LogError($"Не удалось загрузить {htmlPath}: {request.error}");
+            }
+        }
     }
 
     private void StartHttpServer()
     {
-        _httpListener = new HttpListener();
-        _httpListener.Prefixes.Add($"http://*:{_httpPort}/");
-        _httpListener.Start();
+        try
+        {
+            _httpListener = new HttpListener();
+            _httpListener.Prefixes.Add($"http://*:{_httpPort}/");
+            _httpListener.Start();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"[Сервер] Не удалось запустить HTTP-сервер на порту {_httpPort}: {exception.Message}");
+            _httpListener = null;
+            return;
+        }
 
         _httpThread = new Thread(HandleHttpRequests) { IsBackground = true };
         _httpThread.Start();
@@ -153,13 +216,21 @@ public class PartyService : MonoBehaviour
 
     private void StartWebSocketServer()
     {
-        _webSocketServer = new WebSocketServer($"ws://0.0.0.0:{_wsPort}");
-        _webSocketServer.Start(socket =>
+        try
         {
-            socket.OnMessage = message => _mainThreadActions.Enqueue(() => HandleClientMessage(socket, message));
-            socket.OnClose = () => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
-            socket.OnError = exception => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
-        });
+            _webSocketServer = new WebSocketServer($"ws://0.0.0.0:{_wsPort}");
+            _webSocketServer.Start(socket =>
+            {
+                socket.OnMessage = message => _mainThreadActions.Enqueue(() => HandleClientMessage(socket, message));
+                socket.OnClose = () => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
+                socket.OnError = exception => _mainThreadActions.Enqueue(() => HandleSocketClosed(socket));
+            });
+        }
+        catch (Exception exception)
+        {
+            Debug.LogError($"[Сервер] Не удалось запустить WebSocket-сервер на порту {_wsPort}: {exception.Message}");
+            _webSocketServer = null;
+        }
     }
 
     private void HandleClientMessage(IWebSocketConnection socket, string json)
@@ -312,44 +383,144 @@ public class PartyService : MonoBehaviour
         }
     }
 
+    private static readonly string[] IgnoredNamePrefixes =
+    {
+        "rmnet", "p2p", "dummy", "tun", "tap", "ppp", "usb", "sit", "ip6tnl",
+        "v4-", "wg", "docker", "veth", "br-", "vmnet", "vethernet", "radmin",
+        "hamachi", "tailscale", "zerotier", "zt", "utun", "awdl", "llw", "anpi",
+        "bt-", "bnep"
+    };
+
+    private static readonly string[] IgnoredKeywords =
+    {
+        "virtual", "vpn", "vmware", "hyper-v", "radmin", "hamachi", "wireguard",
+        "tailscale", "zerotier", "docker", "wsl", "loopback", "bluetooth",
+        "npcap", "wintun", "tap-"
+    };
+
     private string GetLocalIPv4()
     {
-        string fallbackIp = "127.0.0.1";
+        string routeAddress = GetDefaultRouteAddress();
+        List<string> candidates = CollectLanAddresses();
 
-        foreach (NetworkInterface networkInterface in NetworkInterface.GetAllNetworkInterfaces())
+        Debug.Log($"[Сервер] IPv4-кандидаты: {(candidates.Count > 0 ? string.Join(", ", candidates) : "нет")}; маршрут по умолчанию: {routeAddress ?? "нет"}");
+
+        // Адрес маршрута по умолчанию, если он же является LAN-адресом (обычный случай).
+        if (IsPrivateLanIp(routeAddress) && candidates.Contains(routeAddress)) return routeAddress;
+
+        // Иначе берём LAN-адрес Wi-Fi/Ethernet интерфейса.
+        string privateCandidate = candidates.FirstOrDefault(IsPrivateLanIp);
+        if (privateCandidate != null) return privateCandidate;
+
+        // Wi-Fi/Ethernet не нашли — подойдёт приватный адрес маршрута по умолчанию.
+        if (IsPrivateLanIp(routeAddress)) return routeAddress;
+
+        // Последние варианты: любой рабочий адрес, кроме loopback/link-local.
+        if (!string.IsNullOrEmpty(routeAddress) && !routeAddress.StartsWith("169.254.")) return routeAddress;
+        if (candidates.Count > 0) return candidates[0];
+
+        Debug.LogWarning("[Сервер] Не удалось определить IP-адрес локальной сети, используется 127.0.0.1");
+        return "127.0.0.1";
+    }
+
+    private string GetDefaultRouteAddress()
+    {
+        try
         {
-            if (networkInterface.OperationalStatus != OperationalStatus.Up) continue;
-            if (networkInterface.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
-                networkInterface.NetworkInterfaceType != NetworkInterfaceType.Ethernet)
-                continue;
-
-            string description = networkInterface.Description.ToLower();
-            string interfaceName = networkInterface.Name.ToLower();
-            if (description.Contains("radmin") || description.Contains("virtual") || description.Contains("vmware") ||
-                description.Contains("vpn") || description.Contains("tap") || description.Contains("tun") ||
-                interfaceName.Contains("radmin") || interfaceName.Contains("vpn"))
-                continue;
-
-            IPInterfaceProperties ipProperties = networkInterface.GetIPProperties();
-            bool hasGateway = ipProperties.GatewayAddresses.Count > 0;
-
-            foreach (UnicastIPAddressInformation ip in ipProperties.UnicastAddresses)
+            using (Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
             {
-                if (ip.Address.AddressFamily != AddressFamily.InterNetwork) continue;
-                string address = ip.Address.ToString();
+                // Connect на UDP не отправляет пакеты, но заставляет ОС выбрать исходящий интерфейс.
+                socket.Connect(DefaultRouteProbe);
 
-                if (!IsPrivateLanIp(address)) continue;
+                if (socket.LocalEndPoint is IPEndPoint endPoint &&
+                    endPoint.Address != null &&
+                    !IPAddress.IsLoopback(endPoint.Address))
+                {
+                    return endPoint.Address.ToString();
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning("[Сервер] Не удалось определить адрес маршрута по умолчанию: " + exception.Message);
+        }
 
-                if (hasGateway) return address;
-                fallbackIp = address;
+        return null;
+    }
+
+    private List<string> CollectLanAddresses()
+    {
+        List<string> addresses = new List<string>();
+
+        NetworkInterface[] networkInterfaces;
+        try
+        {
+            networkInterfaces = NetworkInterface.GetAllNetworkInterfaces();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning("[Сервер] Не удалось получить список сетевых интерфейсов: " + exception.Message);
+            return addresses;
+        }
+
+        foreach (NetworkInterface networkInterface in networkInterfaces)
+        {
+            try
+            {
+                if (networkInterface.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                if (networkInterface.NetworkInterfaceType == NetworkInterfaceType.Tunnel) continue;
+
+                // На Android статус бывает Unknown, хотя адрес рабочий — не отбрасываем такие интерфейсы.
+                if (networkInterface.OperationalStatus != OperationalStatus.Up &&
+                    networkInterface.OperationalStatus != OperationalStatus.Unknown) continue;
+
+                if (IsVirtualOrMobileInterface(networkInterface)) continue;
+
+                foreach (UnicastIPAddressInformation unicastAddress in networkInterface.GetIPProperties().UnicastAddresses)
+                {
+                    IPAddress address = unicastAddress.Address;
+                    if (address == null || address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    if (IPAddress.IsLoopback(address)) continue;
+
+                    string ip = address.ToString();
+                    if (ip.StartsWith("169.254.")) continue;
+                    if (!addresses.Contains(ip)) addresses.Add(ip);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[Сервер] Не удалось прочитать интерфейс {networkInterface.Name}: {exception.Message}");
             }
         }
 
-        return fallbackIp;
+        return addresses;
+    }
+
+    private bool IsVirtualOrMobileInterface(NetworkInterface networkInterface)
+    {
+        string name = networkInterface.Name ?? string.Empty;
+        if (name.Equals("lo", StringComparison.OrdinalIgnoreCase)) return true;
+
+        foreach (string prefix in IgnoredNamePrefixes)
+        {
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        string description = networkInterface.Description ?? string.Empty;
+        string haystack = (name + " " + description).ToLowerInvariant();
+
+        foreach (string keyword in IgnoredKeywords)
+        {
+            if (haystack.Contains(keyword)) return true;
+        }
+
+        return false;
     }
 
     private bool IsPrivateLanIp(string ip)
     {
+        if (string.IsNullOrEmpty(ip)) return false;
+
         if (ip.StartsWith("192.168.") || ip.StartsWith("10.")) return true;
 
         if (ip.StartsWith("172."))

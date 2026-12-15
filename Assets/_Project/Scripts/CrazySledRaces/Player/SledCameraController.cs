@@ -12,13 +12,23 @@ public class SledCameraController : MonoBehaviour
     [SerializeField] private float _positionSmooth = 5f;
     [SerializeField] private float _rotationSmooth = 5f;
 
+    [Header("Переключение камеры")]
+    [SerializeField] private float _switchDistance = 10f;
+    [SerializeField] private float _checkInterval = 0.2f;
+
     private Transform _target;
+    private float _checkTimer;
 
     public void SetTarget(Transform target)
     {
+        if (target == null)
+            return;
+
         _target = target;
         transform.position = _target.TransformPoint(_positionOffset);
+
         Vector3 lookPosition = _target.position + _target.forward * _lookAhead + Vector3.up * _lookHeight;
+
         transform.rotation = Quaternion.LookRotation(lookPosition - transform.position);
     }
 
@@ -27,10 +37,47 @@ public class SledCameraController : MonoBehaviour
         if (_target == null)
             return;
 
+        _checkTimer += Time.deltaTime;
+
+        if (_checkTimer >= _checkInterval)
+        {
+            _checkTimer = 0f;
+            CheckForLeader();
+        }
+
         Vector3 desiredPosition = _target.TransformPoint(_positionOffset);
-        transform.position = Vector3.Lerp(transform.position, desiredPosition, _positionSmooth * Time.deltaTime);
+
+        transform.position = Vector3.Lerp( transform.position, desiredPosition, _positionSmooth * Time.deltaTime);
+
         Vector3 lookPosition = _target.position + _target.forward * _lookAhead + Vector3.up * _lookHeight;
+
         Quaternion desiredRotation = Quaternion.LookRotation(lookPosition - transform.position);
-        transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, _rotationSmooth * Time.deltaTime);
+
+        transform.rotation = Quaternion.Slerp(transform.rotation,desiredRotation,_rotationSmooth * Time.deltaTime);
+    }
+
+    private void CheckForLeader()
+    {
+        SledController[] players = FindObjectsOfType<SledController>();
+
+        foreach (SledController player in players)
+        {
+            if (player == null || !player.CanMove)
+                continue;
+
+            if (player.transform == _target)
+                continue;
+
+            Vector3 direction = _target.forward;
+            Vector3 offset = player.transform.position - _target.position;
+
+            float distanceAhead = Vector3.Dot(direction, offset);
+
+            if (distanceAhead >= _switchDistance)
+            {
+                SetTarget(player.transform);
+                return;
+            }
+        }
     }
 }

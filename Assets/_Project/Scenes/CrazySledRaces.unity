@@ -348,13 +348,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 35796610}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: 0.25226057, z: -0, w: 0.9676593}
   m_LocalPosition: {x: 1701, y: 30.87341, z: -3999}
   m_LocalScale: {x: 0.64643, y: 0.64643, z: 0.64643}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 29.223, z: 0}
 --- !u!1001 &39058877
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -642,7 +642,7 @@ Transform:
   m_GameObject: {fileID: 106710199}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 22.518066, y: 1.3973598, z: 129.23105}
+  m_LocalPosition: {x: -4, y: 1.3973598, z: 87.2}
   m_LocalScale: {x: 4.3122535, y: 4.3122535, z: 4.3122535}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1285,11 +1285,11 @@ RectTransform:
   - {fileID: 1390237034}
   m_Father: {fileID: 1589319404}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -472, y: 275}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 65, y: -29}
   m_SizeDelta: {x: 160, y: 30}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0, y: 1}
 --- !u!114 &233535860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8602,13 +8602,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1021928245}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.86756283, y: 0.3429475, z: 0.35997838, w: -0.011717215}
+  m_LocalRotation: {x: 0.028697822, y: -0.11074011, z: -0.938843, w: 0.3247875}
   m_LocalPosition: {x: 428, y: 169.3, z: -59.49742}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 195.5, y: 320.22, z: 322.5}
+  m_LocalEulerAnglesHint: {x: 190.912, y: 532.638, z: 398.87}
 --- !u!1 &1040257228
 GameObject:
   m_ObjectHideFlags: 0
@@ -8949,7 +8949,7 @@ Transform:
   m_GameObject: {fileID: 1088169075}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -120.08203, y: 1.3973598, z: -84.168945}
+  m_LocalPosition: {x: -86.8, y: 1.3973598, z: -23.6}
   m_LocalScale: {x: 4.3122535, y: 4.3122535, z: 4.3122535}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10022,7 +10022,7 @@ Transform:
   m_GameObject: {fileID: 1175239204}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -96.68213, y: 1.3973598, z: -33.76895}
+  m_LocalPosition: {x: -125.2, y: 1.3973598, z: -72.5}
   m_LocalScale: {x: 4.3122535, y: 4.3122535, z: 4.3122535}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10570,7 +10570,7 @@ MonoBehaviour:
   _finishRadius: 268.4
   _maxLagDistance: 40
   _maxLagTime: 3
-  _placePoints: 0a000000060000000400000002000000
+  _maxRaceTime: 60
   _endPanel: {fileID: 1589319403}
   _endText: {fileID: 796482437}
   _hideOnEnd: {fileID: 1220128373}
@@ -12624,11 +12624,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c51a8caba06eec948b24d48325f1842f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SledCameraController
-  _positionOffset: {x: 0, y: 6, z: -9}
-  _lookAhead: 12
-  _lookHeight: 1
+  _positionOffset: {x: 0, y: 11.73, z: -11.29}
+  _lookAhead: 14.2
+  _lookHeight: 2.52
   _positionSmooth: 5
   _rotationSmooth: 5
+  _switchDistance: 10
+  _checkInterval: 0.2
 --- !u!1001 &1477149266
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -12,7 +12,7 @@ public class Leaderboard : MonoBehaviour
     [Header("Таблица")]
     [SerializeField] private TMP_Text _text;
     [SerializeField] private Transform _finish;
-    [SerializeField] private float _updateInterval = 0.2f;
+    [SerializeField] private float _updateInterval = 0.1f;
 
     [Header("Финиш")]
     [SerializeField] private float _finishRadius = 6f;
@@ -21,8 +21,9 @@ public class Leaderboard : MonoBehaviour
     [SerializeField] private float _maxLagDistance = 40f;
     [SerializeField] private float _maxLagTime = 3f;
 
-    [Header("Очки за места (1-е, 2-е, 3-е, 4-е)")]
-    [SerializeField] private int[] _placePoints = { 10, 6, 4, 2 };
+    [Header("Очки")]
+    [Tooltip("На сколько секунд рассчитана трасса. Очки = это значение минус время игрока (минимум 1).")]
+    [SerializeField] private float _maxRaceTime = 60f;
 
     [Header("Экран окончания")]
     [SerializeField] private GameObject _endPanel;
@@ -38,6 +39,7 @@ public class Leaderboard : MonoBehaviour
         public bool Eliminated;
         public float LagTimer;
         public float Distance;
+        public float FinishTime;
         public int Points;
     }
 
@@ -45,6 +47,8 @@ public class Leaderboard : MonoBehaviour
     private readonly List<Racer> _finishOrder = new List<Racer>();
 
     private float _timer;
+    private bool _started;
+    private float _startTime;
     private bool _raceEnded;
 
     private void Update()
@@ -68,22 +72,21 @@ public class Leaderboard : MonoBehaviour
         if (_racers.Count == 0)
             return;
 
-        foreach (Racer r in _racers)
-        {
-            Vector3 a = r.Sled.transform.position;
-            Vector3 b = _finish.position;
-            a.y = 0f;
-            b.y = 0f;
-            r.Distance = Vector3.Distance(a, b);
-        }
-            
+        UpdateDistances();
 
-        CheckFinish();
-        CheckElimination(dt);
+        if (!_started)
+            TryStart();
+
+        if (_started)
+        {
+            CheckFinish();
+            CheckElimination(dt);
+        }
 
         _text.text = BuildTable("ТЕКУЩИЕ МЕСТА", false);
 
-        if (IsRaceOver())
+        // Гонка заканчивается, когда не осталось тех, кто ещё едет (последний финишировал или выбыл)
+        if (_started && IsRaceOver())
             EndRace();
     }
 
@@ -114,6 +117,32 @@ public class Leaderboard : MonoBehaviour
         }
     }
 
+    private void UpdateDistances()
+    {
+        foreach (Racer r in _racers)
+        {
+            Vector3 a = r.Sled.transform.position;
+            Vector3 b = _finish.position;
+            a.y = 0f;
+            b.y = 0f;
+            r.Distance = Vector3.Distance(a, b);
+        }
+    }
+
+    // Старт гонки: момент, когда после отсчёта сани получили право ехать
+    private void TryStart()
+    {
+        foreach (Racer r in _racers)
+        {
+            if (r.Sled.CanMove)
+            {
+                _started = true;
+                _startTime = Time.time;
+                return;
+            }
+        }
+    }
+
     private void CheckFinish()
     {
         foreach (Racer r in _racers)
@@ -124,7 +153,10 @@ public class Leaderboard : MonoBehaviour
             if (r.Distance <= _finishRadius)
             {
                 r.Finished = true;
+                r.FinishTime = Time.time - _startTime;
                 _finishOrder.Add(r);
+
+                // Финишировавшие замирают и больше не управляются
                 r.Sled.SetMovementEnabled(false);
             }
         }
@@ -199,7 +231,7 @@ public class Leaderboard : MonoBehaviour
         return result;
     }
 
-    private string BuildTable(string title, bool showPoints)
+    private string BuildTable(string title, bool showResults)
     {
         var sb = new StringBuilder();
         sb.AppendLine(title);
@@ -217,8 +249,8 @@ public class Leaderboard : MonoBehaviour
 
             sb.Append(place++).Append(". ").Append(r.Name);
 
-            if (showPoints)
-                sb.Append("   +").Append(r.Points);
+            if (showResults)
+                sb.Append("   ").Append(r.FinishTime.ToString("F1")).Append(" с   +").Append(r.Points);
 
             sb.AppendLine();
         }
@@ -245,22 +277,25 @@ public class Leaderboard : MonoBehaviour
         return stat;
     }
 
-    private void AwardPoints()
+    private void CalculatePoints()
     {
-        // Очки за места: выбывшие получают 0
-        int place = 0;
-
-        foreach (Racer r in GetOrdered())
+        foreach (Racer r in _racers)
         {
-            if (r.Eliminated)
+            if (r.Eliminated || !r.Finished)
             {
                 r.Points = 0;
                 continue;
             }
 
-            r.Points = place < _placePoints.Length ? _placePoints[place] : 0;
-            place++;
+            // Чем быстрее доехал, тем ближе к максимальному времени. Минимум 1 очко.
+            int points = Mathf.RoundToInt(_maxRaceTime - r.FinishTime);
+            r.Points = Mathf.Max(points, 1);
         }
+    }
+
+    private void AwardPoints()
+    {
+        CalculatePoints();
 
         MinigameStatDto stat = GetOrCreateStat();
 
@@ -295,6 +330,7 @@ public class Leaderboard : MonoBehaviour
         if (_hideOnEnd != null)
             _hideOnEnd.SetActive(false);
     }
+
     private void OnDrawGizmos()
     {
         if (_finish == null)

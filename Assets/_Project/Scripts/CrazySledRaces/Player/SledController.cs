@@ -39,6 +39,7 @@ public class SledController : MonoBehaviour
     private bool _canMove;
 
     public IPlayerInput Player => _playerInput;
+    public bool CanMove => _canMove;
 
     private void Awake()
     {
@@ -72,7 +73,6 @@ public class SledController : MonoBehaviour
             if (_slowdownTimer <= 0f)
             {
                 _moveSpeed = _baseMoveSpeed;
-                Debug.Log("Скорость саней восстановлена!");
             }
         }
 
@@ -119,7 +119,6 @@ public class SledController : MonoBehaviour
     {
         _moveSpeed = _baseMoveSpeed * _collisionSlowdown;
         _slowdownTimer = _slowdownDuration;
-        Debug.Log("Сани столкнулись с сугробом! Скорость уменьшена.");
     }
 
     public void ApplyBoost(float multiplier, float duration)

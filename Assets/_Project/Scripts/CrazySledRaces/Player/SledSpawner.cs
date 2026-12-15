@@ -70,6 +70,15 @@ public class SledSpawner : MonoBehaviour
         }
 
         controller.SetPlayer(playerInput);
+        SledMarker marker = sled.GetComponent<SledMarker>();
+
+        if (marker != null)
+        {
+            marker.SetIndex(playerInput.Index);
+            marker.SetName(string.IsNullOrWhiteSpace(playerInput.Name)
+                ? "Игрок " + (playerInput.Index + 1)
+                : playerInput.Name);
+        }
         controller.SetMovementEnabled(false);
 
         _playerSleds.Add(playerInput.Id, sled);

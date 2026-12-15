@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/WebTest.unity
     guid: 1c2febd1595eeea49add2a4053ea3f1a
+  - enabled: 1
+    path: Assets/_Project/Scenes/ProtectGifts.unity
+    guid: 05df3cdce9a23464b8ea53a19d60d091
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

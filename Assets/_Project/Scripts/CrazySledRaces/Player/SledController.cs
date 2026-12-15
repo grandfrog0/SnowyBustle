@@ -1,11 +1,11 @@
-
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(CharacterController))]
 public class SledController : MonoBehaviour
 {
     [Header("Движение")]
     [SerializeField] private float _moveSpeed = 8f;
+    [SerializeField] private float _gravity = -20f;
 
     [Header("Поворот")]
     [SerializeField] private float _turnSpeed = 100f;
@@ -19,17 +19,31 @@ public class SledController : MonoBehaviour
     [SerializeField] private float _turnSmooth = 5f;
     [SerializeField] private float _driftSmooth = 3f;
 
-    private Rigidbody _rigidbody;
+    [Header("Столкновения")]
+    [SerializeField] private float _collisionSlowdown = 0.5f;
+    [SerializeField] private float _slowdownDuration = 2f;
+
+    private CharacterController _characterController;
     private IPlayerInput _playerInput;
+
     private float _currentDrift;
     private float _currentSteering;
+    private float _verticalVelocity;
+
+    private float _baseMoveSpeed;
+    private float _slowdownTimer;
+
+    private float _boostTimer;
+    private float _boostMultiplier = 1f;
+
     private bool _canMove;
+
+    public IPlayerInput Player => _playerInput;
 
     private void Awake()
     {
-        _rigidbody = GetComponent<Rigidbody>();
-        _rigidbody.interpolation = RigidbodyInterpolation.Interpolate;
-        _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        _characterController = GetComponent<CharacterController>();
+        _baseMoveSpeed = _moveSpeed;
     }
 
     public void SetPlayer(IPlayerInput player)
@@ -43,35 +57,74 @@ public class SledController : MonoBehaviour
 
         if (!enabled)
         {
-            Vector3 velocity = _rigidbody.linearVelocity;
-            _rigidbody.linearVelocity = new Vector3(0f, velocity.y, 0f);
+            _currentDrift = 0f;
+            _currentSteering = 0f;
+            _verticalVelocity = 0f;
         }
     }
 
-    private void FixedUpdate()
+    private void Update()
     {
+        if (_slowdownTimer > 0f)
+        {
+            _slowdownTimer -= Time.deltaTime;
+
+            if (_slowdownTimer <= 0f)
+            {
+                _moveSpeed = _baseMoveSpeed;
+                Debug.Log("Скорость саней восстановлена!");
+            }
+        }
+
         if (_playerInput == null || !_playerInput.IsReady || !_canMove)
             return;
 
+        float deltaTime = Time.deltaTime;
+
+        // Ускорение от бустера
+        float speed = _moveSpeed;
+
+        if (_boostTimer > 0f)
+        {
+            _boostTimer -= deltaTime;
+            speed *= _boostMultiplier;
+        }
+
         float steering = Mathf.Clamp(_playerInput.Move.x, -1f, 1f);
 
-        _currentSteering = Mathf.Lerp(_currentSteering, steering, _turnSmooth * Time.fixedDeltaTime);
+        _currentSteering = Mathf.Lerp(_currentSteering, steering, 1f - Mathf.Exp(-_turnSmooth * deltaTime));
 
-        Quaternion rotation = _rigidbody.rotation * Quaternion.Euler(0f, _currentSteering * _turnSpeed * Time.fixedDeltaTime, 0f);
-        _rigidbody.MoveRotation(rotation);
+        transform.Rotate(0f, _currentSteering * _turnSpeed * deltaTime, 0f);
 
         float driftTarget = Mathf.Abs(_currentSteering) > _driftThreshold ? _currentSteering * _driftStrength : 0f;
-        _currentDrift = Mathf.Lerp(_currentDrift, driftTarget, _driftSmooth * Time.fixedDeltaTime);
+        float driftSmooth = Mathf.Approximately(driftTarget, 0f) ? _driftRecovery : _driftSmooth;
 
-        Vector3 forwardVelocity = -transform.forward * _moveSpeed;
-        Vector3 driftVelocity = transform.right * _currentDrift;
-        Vector3 velocity = forwardVelocity + driftVelocity;
+        _currentDrift = Mathf.Lerp(_currentDrift, driftTarget, 1f - Mathf.Exp(-driftSmooth * deltaTime));
 
-        _rigidbody.linearVelocity = new Vector3(velocity.x, _rigidbody.linearVelocity.y, velocity.z);
+        Vector3 forwardMovement = transform.forward * speed;
+        Vector3 driftMovement = transform.right * _currentDrift;
+        Vector3 movement = forwardMovement + driftMovement;
+
+        if (_characterController.isGrounded)
+            _verticalVelocity = -2f;
+        else
+            _verticalVelocity += _gravity * deltaTime;
+
+        movement.y = _verticalVelocity;
+
+        _characterController.Move(movement * deltaTime);
     }
 
     public void HitSnowdrift()
     {
-        _moveSpeed *= 0.5f;
+        _moveSpeed = _baseMoveSpeed * _collisionSlowdown;
+        _slowdownTimer = _slowdownDuration;
+        Debug.Log("Сани столкнулись с сугробом! Скорость уменьшена.");
+    }
+
+    public void ApplyBoost(float multiplier, float duration)
+    {
+        _boostMultiplier = multiplier;
+        _boostTimer = duration;
     }
 }

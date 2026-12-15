@@ -1,0 +1,306 @@
+using System.Collections.Generic;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using Zenject;
+
+public class Leaderboard : MonoBehaviour
+{
+    [Inject] private MinigameDataContainer _minigameDataContainer;
+    [Inject] private LeaderboardContainer _leaderboardContainer;
+
+    [Header("Таблица")]
+    [SerializeField] private TMP_Text _text;
+    [SerializeField] private Transform _finish;
+    [SerializeField] private float _updateInterval = 0.2f;
+
+    [Header("Финиш")]
+    [SerializeField] private float _finishRadius = 6f;
+
+    [Header("Выбывание")]
+    [SerializeField] private float _maxLagDistance = 40f;
+    [SerializeField] private float _maxLagTime = 3f;
+
+    [Header("Очки за места (1-е, 2-е, 3-е, 4-е)")]
+    [SerializeField] private int[] _placePoints = { 10, 6, 4, 2 };
+
+    [Header("Экран окончания")]
+    [SerializeField] private GameObject _endPanel;
+    [SerializeField] private TMP_Text _endText;
+    [Tooltip("Что спрятать при окончании гонки (например, LeaderboardPanel). Можно оставить пустым.")]
+    [SerializeField] private GameObject _hideOnEnd;
+
+    private class Racer
+    {
+        public SledController Sled;
+        public string Name;
+        public bool Finished;
+        public bool Eliminated;
+        public float LagTimer;
+        public float Distance;
+        public int Points;
+    }
+
+    private readonly List<Racer> _racers = new List<Racer>();
+    private readonly List<Racer> _finishOrder = new List<Racer>();
+
+    private float _timer;
+    private bool _raceEnded;
+
+    private void Update()
+    {
+        if (_raceEnded)
+            return;
+
+        _timer += Time.deltaTime;
+
+        if (_timer < _updateInterval)
+            return;
+
+        float dt = _timer;
+        _timer = 0f;
+
+        FindNewSleds();
+
+        _racers.RemoveAll(r => r.Sled == null);
+        _finishOrder.RemoveAll(r => r.Sled == null);
+
+        if (_racers.Count == 0)
+            return;
+
+        foreach (Racer r in _racers)
+        {
+            Vector3 a = r.Sled.transform.position;
+            Vector3 b = _finish.position;
+            a.y = 0f;
+            b.y = 0f;
+            r.Distance = Vector3.Distance(a, b);
+        }
+            
+
+        CheckFinish();
+        CheckElimination(dt);
+
+        _text.text = BuildTable("ТЕКУЩИЕ МЕСТА", false);
+
+        if (IsRaceOver())
+            EndRace();
+    }
+
+    private void FindNewSleds()
+    {
+        foreach (SledController sled in FindObjectsOfType<SledController>())
+        {
+            bool known = false;
+
+            foreach (Racer r in _racers)
+            {
+                if (r.Sled == sled)
+                {
+                    known = true;
+                    break;
+                }
+            }
+
+            if (known)
+                continue;
+
+            string name = sled.Player != null ? sled.Player.Name : "";
+
+            if (string.IsNullOrWhiteSpace(name))
+                name = "Игрок " + (sled.Player != null ? sled.Player.Index + 1 : _racers.Count + 1);
+
+            _racers.Add(new Racer { Sled = sled, Name = name });
+        }
+    }
+
+    private void CheckFinish()
+    {
+        foreach (Racer r in _racers)
+        {
+            if (r.Finished || r.Eliminated)
+                continue;
+
+            if (r.Distance <= _finishRadius)
+            {
+                r.Finished = true;
+                _finishOrder.Add(r);
+                r.Sled.SetMovementEnabled(false);
+            }
+        }
+    }
+
+    private void CheckElimination(float dt)
+    {
+        // Лидер среди тех, кто ещё едет
+        float leaderDistance = float.MaxValue;
+
+        foreach (Racer r in _racers)
+        {
+            if (!r.Finished && !r.Eliminated && r.Distance < leaderDistance)
+                leaderDistance = r.Distance;
+        }
+
+        foreach (Racer r in _racers)
+        {
+            if (r.Finished || r.Eliminated)
+                continue;
+
+            if (r.Distance - leaderDistance > _maxLagDistance)
+                r.LagTimer += dt;
+            else
+                r.LagTimer = 0f;
+
+            if (r.LagTimer >= _maxLagTime)
+            {
+                r.Eliminated = true;
+                r.Sled.SetMovementEnabled(false);
+            }
+        }
+    }
+
+    private bool IsRaceOver()
+    {
+        foreach (Racer r in _racers)
+        {
+            if (!r.Finished && !r.Eliminated)
+                return false;
+        }
+
+        return true;
+    }
+
+    private List<Racer> GetOrdered()
+    {
+        var result = new List<Racer>();
+
+        // 1. Финишировавшие по порядку финиша
+        result.AddRange(_finishOrder);
+
+        // 2. Те, кто ещё едет, по расстоянию до финиша
+        var racing = new List<Racer>();
+
+        foreach (Racer r in _racers)
+        {
+            if (!r.Finished && !r.Eliminated)
+                racing.Add(r);
+        }
+
+        racing.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+        result.AddRange(racing);
+
+        // 3. Выбывшие в конце
+        foreach (Racer r in _racers)
+        {
+            if (r.Eliminated)
+                result.Add(r);
+        }
+
+        return result;
+    }
+
+    private string BuildTable(string title, bool showPoints)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(title);
+        sb.AppendLine();
+
+        int place = 1;
+
+        foreach (Racer r in GetOrdered())
+        {
+            if (r.Eliminated)
+            {
+                sb.AppendLine("- " + r.Name + " (выбыл)");
+                continue;
+            }
+
+            sb.Append(place++).Append(". ").Append(r.Name);
+
+            if (showPoints)
+                sb.Append("   +").Append(r.Points);
+
+            sb.AppendLine();
+        }
+
+        return sb.ToString();
+    }
+
+    private MinigameStatDto GetOrCreateStat()
+    {
+        if (_minigameDataContainer == null || _minigameDataContainer.Info == null || _leaderboardContainer == null)
+            return null;
+
+        string id = _minigameDataContainer.Info.Id;
+        List<MinigameStatDto> stats = _leaderboardContainer.LeaderboardDto.MinigameStats;
+
+        MinigameStatDto stat = stats.Find(x => x.Id == id);
+
+        if (stat == null)
+        {
+            stat = new MinigameStatDto { Id = id };
+            stats.Add(stat);
+        }
+
+        return stat;
+    }
+
+    private void AwardPoints()
+    {
+        // Очки за места: выбывшие получают 0
+        int place = 0;
+
+        foreach (Racer r in GetOrdered())
+        {
+            if (r.Eliminated)
+            {
+                r.Points = 0;
+                continue;
+            }
+
+            r.Points = place < _placePoints.Length ? _placePoints[place] : 0;
+            place++;
+        }
+
+        MinigameStatDto stat = GetOrCreateStat();
+
+        if (stat == null)
+        {
+            Debug.LogWarning("Leaderboard: не найдены данные мини-игры, очки не записаны (запусти игру через лобби).");
+            return;
+        }
+
+        foreach (Racer r in _racers)
+        {
+            // AddRating заменяет старую запись, поэтому суммируем сами
+            PlayerRating old = stat.PlayerRatings.Find(x => x.Name == r.Name);
+            int total = (old != null ? old.Score : 0) + r.Points;
+
+            stat.AddRating(new PlayerRating { Name = r.Name, Score = total });
+        }
+    }
+
+    private void EndRace()
+    {
+        _raceEnded = true;
+
+        AwardPoints();
+
+        if (_endText != null)
+            _endText.text = BuildTable("ГОНКА ОКОНЧЕНА", true);
+
+        if (_endPanel != null)
+            _endPanel.SetActive(true);
+
+        if (_hideOnEnd != null)
+            _hideOnEnd.SetActive(false);
+    }
+    private void OnDrawGizmos()
+    {
+        if (_finish == null)
+            return;
+
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(_finish.position, _finishRadius);
+    }
+}

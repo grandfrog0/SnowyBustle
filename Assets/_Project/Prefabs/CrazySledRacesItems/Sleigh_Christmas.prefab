@@ -100,8 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7463553318402045636}
   - component: {fileID: 5355616861967211809}
-  - component: {fileID: -8318393385049099}
-  - component: {fileID: 5804116252538094266}
+  - component: {fileID: 6202593100952686223}
   m_Layer: 0
   m_Name: Sleigh_Christmas
   m_TagString: Untagged
@@ -139,45 +138,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SledController
   _moveSpeed: 200
+  _gravity: -20
   _turnSpeed: 100
   _driftStrength: 3
   _driftThreshold: 0.6
   _driftRecovery: 2
-  _groundCheckHeight: 10
-  _groundCheckDistance: 30
-  _groundClearance: 0.03
-  _groundSmoothTime: 0.12
   _turnSmooth: 5
   _driftSmooth: 3
---- !u!54 &-8318393385049099
-Rigidbody:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5546006271346029767}
-  serializedVersion: 5
-  m_Mass: 50
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
-  m_CenterOfMass: {x: 0, y: 0, z: 0}
-  m_InertiaTensor: {x: 1, y: 1, z: 1}
-  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ImplicitCom: 1
-  m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
-  m_Interpolate: 1
-  m_Constraints: 80
-  m_CollisionDetection: 2
---- !u!65 &5804116252538094266
-BoxCollider:
+  _collisionSlowdown: 0.5
+  _slowdownDuration: 2
+--- !u!143 &6202593100952686223
+CharacterController:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -191,12 +162,16 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.0973889, y: 2.4488966, z: 3.5358727}
-  m_Center: {x: 0.0065212627, y: 0.8490908, z: -0.13150086}
+  m_Height: 2.06
+  m_Radius: 0.56
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: -0.02, y: 0.81, z: -0.06}
 --- !u!1 &7489889099310457670
 GameObject:
   m_ObjectHideFlags: 0

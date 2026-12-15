@@ -45,6 +45,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e437dc8786303f14e896d8cd472b00a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gift
+  _confettiPrefab: {fileID: 424372394596802995, guid: a73bc1e020695db46ba2ee8ba43f1619, type: 3}
+  _safeLayerMask:
+    serializedVersion: 2
+    m_Bits: 4063232
 --- !u!54 &1846209851477299756
 Rigidbody:
   m_ObjectHideFlags: 0

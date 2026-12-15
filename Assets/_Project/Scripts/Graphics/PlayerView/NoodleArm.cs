@@ -12,6 +12,9 @@ public class NoodleArm : MonoBehaviour
     private float[] _len;
     private float _total;
     private Vector3 _smoothTarget;
+    private Vector3 _targetOffset;
+
+    public Vector3 RootPosition => joints.Length > 0 ? joints[0].position : transform.position;
 
     [SerializeField] private Collider[] bodyColliders;  // торс, голова... (не коллайдеры самой руки)
     [SerializeField] private float armRadius = 0.08f;   // "толщина" лапши
@@ -71,6 +74,11 @@ public class NoodleArm : MonoBehaviour
         this.target = target;
     }
 
+    public void SetTargetOffset(Vector3 offset)
+    {
+        _targetOffset = offset;
+    }
+
     private Vector3 PushOut(Vector3 p)
     {
         foreach (var c in bodyColliders)
@@ -100,7 +108,7 @@ public class NoodleArm : MonoBehaviour
     private void LateUpdate()
     {
         // сглаживаем цель — рука "догоняет", а не телепортируется
-        _smoothTarget = Vector3.Lerp(_smoothTarget, target.position,
+        _smoothTarget = Vector3.Lerp(_smoothTarget, target.position + _targetOffset,
                                      1f - Mathf.Exp(-followSpeed * Time.deltaTime));
         Solve(_smoothTarget);
         Apply();

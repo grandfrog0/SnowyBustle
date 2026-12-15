@@ -19,7 +19,14 @@ public class PlayerInput : IPlayerInput
     public Vector2 Move => PlayerInputData.move;
     public Vector2 Hands => PlayerInputData.hands;
 
-    public bool IsReady => PlayerInputData != null && PlayerInputData.isConnected;
+    public bool IsReady
+    {
+        get
+        {
+            //Debug.Log((PlayerInputData != null, PlayerInputData != null && PlayerInputData.isConnected));
+            return PlayerInputData != null && PlayerInputData.isConnected;
+        }
+    }
 
     private readonly int _index;
     private PartyService.PlayerInputData PlayerInputData

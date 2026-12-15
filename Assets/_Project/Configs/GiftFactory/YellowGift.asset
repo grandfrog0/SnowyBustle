@@ -12,5 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 71f737a9eca94ff419a522911767f178, type: 3}
   m_Name: YellowGift
   m_EditorClassIdentifier: Assembly-CSharp::PresentConfig
+  <Index>k__BackingField: 3
   <MainColor>k__BackingField: {r: 1, g: 0.7607843, b: 0, a: 1}
   <SecondColor>k__BackingField: {r: 0.02745098, g: 0.36862746, b: 0, a: 1}
+  <GiftViewPrefab>k__BackingField: {fileID: 0}

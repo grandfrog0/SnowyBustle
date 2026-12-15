@@ -6,6 +6,8 @@ public class GiftView : MonoBehaviour
     private static readonly int ColorPropertyId = Shader.PropertyToID("_BaseColor");
     private static readonly int TexturePropertyId = Shader.PropertyToID("_BaseMap");
 
+    [field: SerializeField] public GiftShape Shape { get; private set; }
+
     private PresentConfig _config;
 
     [SerializeField] private Material _mainMaterial;

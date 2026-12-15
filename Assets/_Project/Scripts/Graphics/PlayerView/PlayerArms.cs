@@ -15,9 +15,43 @@ public class PlayerArms : MonoBehaviour
         }
     }
 
+    private float[] _armSides;
+
     private void Start()
     {
         Refresh();
+        EnsureSides();
+    }
+
+    public void SetHandsPose(Vector3 offset, Vector3 spreadAxis, float spreadDistance)
+    {
+        EnsureSides();
+
+        for (int i = 0; i < _arms.Count; i++)
+        {
+            Vector3 armOffset = offset + spreadAxis * _armSides[i] * spreadDistance;
+            _arms[i].SetTargetOffset(armOffset);
+        }
+    }
+
+    private void EnsureSides()
+    {
+        if (_armSides != null)
+        {
+            return;
+        }
+
+        _armSides = new float[_arms.Count];
+        for (int i = 0; i < _arms.Count; i++)
+        {
+            float side = Vector3.Dot(_arms[i].RootPosition - transform.position, transform.right);
+            if (Mathf.Abs(side) < 0.001f)
+            {
+                side = i % 2 == 0 ? -1f : 1f;
+            }
+
+            _armSides[i] = Mathf.Sign(side);
+        }
     }
 
     private void Refresh()

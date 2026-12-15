@@ -4410,6 +4410,10 @@ PrefabInstance:
       propertyPath: m_SizeDelta.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1605977766778061661, guid: 058dfc84f7014404987f2f9250539350, type: 3}
+      propertyPath: _title
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 1645759021890803549, guid: 058dfc84f7014404987f2f9250539350, type: 3}
       propertyPath: m_Name
       value: Leaderboard

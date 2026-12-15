@@ -18,9 +18,12 @@ public class MinigameDataContainer : MonoBehaviour
 
         MinigameStatDto minigameStatDto = _leaderboardContainer.LeaderboardDto.MinigameStats.FirstOrDefault(x => x.Id == info.Id);
 
-        if (minigameStatDto != null)
+        if (minigameStatDto == null)
         {
-            minigameStatDto = new();
+            minigameStatDto = new()
+            {
+                Id = info.Id
+            };
             _leaderboardContainer.LeaderboardDto.MinigameStats.Add(minigameStatDto);
         }
 

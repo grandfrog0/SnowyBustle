@@ -1,12 +1,17 @@
+using System;
 using System.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class Camin : MonoBehaviour
 {
+    public static event Action<int, float> OnScoreAdded;
+
     [SerializeField] private Animator _animator;
     [SerializeField] private Transform _giftHandler;
     [SerializeField] private GiftShape _giftShape;
+    [SerializeField] private Vector2 _scoreRange;
     private Coroutine _sendGiftRoutine;
     private Gift _currentGift;
 
@@ -51,6 +56,7 @@ public class Camin : MonoBehaviour
     {
         gift.DestroyGift();
         Debug.Log("Подарок утилизирован!");
+        OnScoreAdded?.Invoke(gift.ColorIndex, Random.Range(_scoreRange.x, _scoreRange.y));
     }
 
     private void OnTriggerEnter(Collider other)

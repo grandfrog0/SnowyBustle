@@ -36,6 +36,7 @@ public class PlayerView : MonoBehaviour
 
     public void SetIndex(int index)
     {
+        Debug.Log(index, this);
         Color mainColor = _config.MainColors[index];
         ApplyColor(_mainPropertyBlock, _mainMaterial, mainColor);
 

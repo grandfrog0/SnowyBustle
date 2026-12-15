@@ -1,3 +1,5 @@
+using TMPro;
+using UnityEditor.Overlays;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -16,6 +18,8 @@ public class GiftPlayerController : PlayerObject
     [SerializeField] private float _handsSpreadDistance = 0.35f;
     [SerializeField] private float _handsCollapseDistance = 0.05f;
     [SerializeField] private float _handsSpreadSpeed = 12f;
+    [SerializeField] private TMP_Text _nameText;
+    [SerializeField] private TMP_Text _scoreText;
     private Quaternion _camRot;
     private bool _hasHandsTouch;
     private PlayerArms _playerArms;
@@ -23,11 +27,30 @@ public class GiftPlayerController : PlayerObject
 
     public Gift Gift { get; set; }
 
+    public IPlayerInput PlayerInput => _playerInput;
+
+    public float Score
+    {
+        set
+        {
+            _scoreText.text = Mathf.Round(value).ToString();
+        }
+    }
+
     protected override void Start()
     {
         _camRot = Quaternion.Euler(0, Camera.main.transform.eulerAngles.y, 0);
         _playerArms = _playerView.GetComponentInChildren<PlayerArms>(true);
-        base.Start();
+    }
+
+    public void Initialize(IPlayerInput playerInput)
+    {
+        _playerInput = playerInput;
+        _playerIndex = _playerInput.Index;
+
+        _playerView.SetIndex(_playerIndex);
+        _playerView.SetName(playerInput.Name);
+        _nameText.text = playerInput.Name;
     }
 
     protected override void HandleUpdate()
@@ -105,17 +128,22 @@ public class GiftPlayerController : PlayerObject
             if (distance < closestDistance)
             {
                 closestDistance = distance;
-                closestGift = collider.GetComponentInParent<Gift>();
+                Gift g = collider.GetComponentInParent<Gift>();
+
+                if (g != null && g.ColorIndex == _playerIndex)
+                {
+                    closestGift = collider.GetComponentInParent<Gift>();
+                }
             }
         }
 
         if (closestGift != null)
         {
-            if (closestGift.ColorIndex != _playerIndex)
-            {
-                closestGift.DestroyGift();
-                return;
-            }
+            //if (closestGift.ColorIndex != _playerIndex)
+            //{
+            //    closestGift.DestroyGift();
+            //    return;
+            //}
 
             Gift = closestGift;
             Gift.Bring(_giftPoint);

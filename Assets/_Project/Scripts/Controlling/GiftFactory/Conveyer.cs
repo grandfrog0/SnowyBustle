@@ -21,6 +21,12 @@ public class Conveyer : MonoBehaviour
     [SerializeField] List<PresentConfig> _presentConfigs;
     [SerializeField] int _maxGiftIndex;
 
+    public int MaxGiftIndex
+    {
+        get => _maxGiftIndex;
+        set => _maxGiftIndex = value;
+    }
+
     private void Start()
     {
         _offset = Vector2.zero;
@@ -69,7 +75,7 @@ public class Conveyer : MonoBehaviour
             Gift gift = Instantiate(_giftPrefab, _giftSpawnPoint.transform.position, Quaternion.Euler(0, Random.Range(0, 360), 0));
             gift.Initialize(_giftViewPrefabs[Random.Range(0, _giftViewPrefabs.Count)], _presentConfigs[index]);
 
-            index = ++index % _maxGiftIndex;
+            index = ++index % (_maxGiftIndex + 1);
 
             yield return new WaitForSeconds(_spawnPeriod);
         }

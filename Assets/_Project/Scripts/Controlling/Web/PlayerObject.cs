@@ -12,7 +12,10 @@ public abstract class PlayerObject : MonoBehaviour
         _isReady = false;
 
         // Получаем ссылку на ввод игрока (передаем индекс игрока от 0 до 3)
-        _playerInput = PlayerInput.GetByIndex(_playerIndex);
+        if (_playerInput != null)
+        {
+            _playerInput = PlayerInput.GetByIndex(_playerIndex);
+        }
     }
 
     protected virtual void Start()

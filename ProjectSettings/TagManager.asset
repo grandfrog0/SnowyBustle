@@ -3,7 +3,9 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - SnowDrift
+  - Snowdrift
   layers:
   - Default
   - TransparentFX
@@ -22,11 +24,11 @@ TagManager:
   - 
   - 
   - 
-  - Camin
-  - Conveyer
-  - Gift
-  - Player
-  - Wall
+  - 
+  - 
+  - 
+  - 
+  - 
   - 
   - 
   - 

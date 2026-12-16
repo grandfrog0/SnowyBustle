@@ -2,7 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b1f26">
 <title>SnowyBustle</title>
 <style>
   :root { --c: #ef4444; }
@@ -29,6 +33,11 @@
 
   .base { position: relative; width: 130px; height: 130px; border-radius: 50%; background: #262b33; border: 2px solid #3a4049; display: flex; align-items: center; justify-content: center; }
   .stick { position: absolute; width: 56px; height: 56px; border-radius: 50%; background: var(--c); pointer-events: none; }
+
+  #rotate { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; background: #1b1f26; padding: 24px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; font-size: 17px; color: #e8e8e8; }
+  #rotate svg { width: 76px; height: 76px; transform: rotate(-90deg); color: var(--c); }
+  #rotate span { font-size: 13px; color: #7b828c; }
+  @media (orientation: portrait) { #rotate { display: flex; } }
 </style>
 </head>
 <body>
@@ -44,6 +53,11 @@
   <div id="bar"><div id="dot"></div><span id="pname">Игрок</span></div>
   <div class="zone" id="z-left"><div class="base" id="b-left"><div class="stick" id="s-left"></div></div><div class="lbl">Движение</div></div>
   <div class="zone" id="z-right"><div class="base" id="b-right"><div class="stick" id="s-right"></div></div><div class="lbl">Руки</div></div>
+  <div id="rotate">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"></rect><path d="M11 19h2"></path></svg>
+    <div>Поверните телефон горизонтально</div>
+    <span>Игра работает только в альбомной ориентации</span>
+  </div>
 </div>
 
 <script>
@@ -196,6 +210,63 @@
     if (!joined || !ws || ws.readyState !== 1) return;
     try { ws.send(JSON.stringify({ type: 'leave', id: pid })); } catch (e) {}
   });
+</script>
+
+<script>
+  (function () {
+    const rootEl = document.documentElement;
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+    if (!isTouchDevice) return;
+
+    function isFullscreen() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function lockLandscape() {
+      if (!screen.orientation || typeof screen.orientation.lock !== 'function') return;
+      try {
+        const result = screen.orientation.lock('landscape');
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      } catch (error) {}
+    }
+
+    function enterFullscreen() {
+      if (isFullscreen()) { lockLandscape(); return; }
+      const request = rootEl.requestFullscreen || rootEl.webkitRequestFullscreen || rootEl.msRequestFullscreen;
+      if (!request) return;
+      try {
+        const result = request.call(rootEl, { navigationUI: 'hide' });
+        if (result && typeof result.then === 'function') result.then(lockLandscape).catch(() => {});
+      } catch (error) {}
+    }
+
+    function exitFullscreen() {
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        try { screen.orientation.unlock(); } catch (error) {}
+      }
+      if (!isFullscreen()) return;
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+      if (!exit) return;
+      try {
+        const result = exit.call(document);
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      } catch (error) {}
+    }
+
+    document.addEventListener('click', event => {
+      const target = event.target;
+      if (target && typeof target.closest === 'function' && target.closest('#leave')) { exitFullscreen(); return; }
+      enterFullscreen();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (isFullscreen()) lockLandscape();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && isFullscreen()) lockLandscape();
+    });
+  })();
 </script>
 </body>
 </html>

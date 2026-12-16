@@ -3719,7 +3719,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4cc82fdd895fac4c9ca61cfa3aceb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GiftGameCounter
-  _seconds: 30
+  _seconds: 120
   _timerText: {fileID: 1120979321}
 --- !u!1 &1154626488
 GameObject:

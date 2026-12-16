@@ -6,14 +6,15 @@ TagManager:
   tags:
   - SnowDrift
   - Snowdrift
+  - Snowman
   layers:
   - Default
   - TransparentFX
   - Ignore Raycast
-  - 
+  - SnowBall
   - Water
   - UI
-  - 
+  - SnowMan
   - 
   - 
   - 

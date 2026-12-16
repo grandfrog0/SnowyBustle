@@ -2973,10 +2973,6 @@ PrefabInstance:
       value: "\u0412\u043F\u0435\u0440\u0435\u0434"
       objectReference: {fileID: 0}
     - target: {fileID: 6873584422153602493, guid: 990168db6c401994a84ae04e97ffc090, type: 3}
-      propertyPath: m_fontAsset
-      value: 
-      objectReference: {fileID: 11400000, guid: 0c34e762c4fc89c4799557fe69a9126a, type: 2}
-    - target: {fileID: 6873584422153602493, guid: 990168db6c401994a84ae04e97ffc090, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 1
       objectReference: {fileID: 0}

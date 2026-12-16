@@ -25,11 +25,11 @@ public class SledCameraController : MonoBehaviour
             return;
 
         _target = target;
-        transform.position = _target.TransformPoint(_positionOffset);
+        //transform.position = _target.TransformPoint(_positionOffset);
 
         Vector3 lookPosition = _target.position + _target.forward * _lookAhead + Vector3.up * _lookHeight;
 
-        transform.rotation = Quaternion.LookRotation(lookPosition - transform.position);
+        //transform.rotation = Quaternion.LookRotation(lookPosition - transform.position);
     }
 
     private void LateUpdate()

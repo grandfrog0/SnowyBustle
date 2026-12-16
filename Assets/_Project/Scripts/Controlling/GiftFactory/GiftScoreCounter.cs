@@ -9,6 +9,7 @@ public class GiftScoreCounter : MonoBehaviour
     public static event Action<int, float> OnScoreChanged;
 
     [Inject] private MinigameDataContainer _minigameDataContainer;
+    [SerializeField] private EndScreen _end;
     public List<float> Score { get; private set; }
 
     private void Start()
@@ -35,6 +36,8 @@ public class GiftScoreCounter : MonoBehaviour
                 Score = Mathf.RoundToInt(Score[i])
             });
         }
+
+        _end.Show();
     }
 
     public void AddScore(int index, float score)

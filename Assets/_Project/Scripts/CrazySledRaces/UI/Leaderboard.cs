@@ -260,21 +260,23 @@ public class Leaderboard : MonoBehaviour
 
     private MinigameStatDto GetOrCreateStat()
     {
-        if (_minigameDataContainer == null || _minigameDataContainer.Info == null || _leaderboardContainer == null)
-            return null;
+        return _minigameDataContainer.Stat;
 
-        string id = _minigameDataContainer.Info.Id;
-        List<MinigameStatDto> stats = _leaderboardContainer.LeaderboardDto.MinigameStats;
+        //if (_minigameDataContainer == null || _minigameDataContainer.Info == null || _leaderboardContainer == null)
+        //    return null;
 
-        MinigameStatDto stat = stats.Find(x => x.Id == id);
+        //string id = _minigameDataContainer.Info.Id;
+        //List<MinigameStatDto> stats = _leaderboardContainer.LeaderboardDto.MinigameStats;
 
-        if (stat == null)
-        {
-            stat = new MinigameStatDto { Id = id };
-            stats.Add(stat);
-        }
+        //MinigameStatDto stat = stats.Find(x => x.Id == id);
 
-        return stat;
+        //if (stat == null)
+        //{
+        //    stat = new MinigameStatDto { Id = id };
+        //    stats.Add(stat);
+        //}
+
+        //return stat;
     }
 
     private void CalculatePoints()
@@ -308,10 +310,10 @@ public class Leaderboard : MonoBehaviour
         foreach (Racer r in _racers)
         {
             // AddRating заменяет старую запись, поэтому суммируем сами
-            PlayerRating old = stat.PlayerRatings.Find(x => x.Name == r.Name);
-            int total = (old != null ? old.Score : 0) + r.Points;
+            //PlayerRating old = stat.PlayerRatings.Find(x => x.Name == r.Name);
+            //int total = (old != null ? old.Score : 0) + r.Points;
 
-            stat.AddRating(new PlayerRating { Name = r.Name, Score = total });
+            stat.AddRating(new PlayerRating { Name = r.Name, Score = r.Points });
         }
     }
 

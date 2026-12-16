@@ -1,13 +1,10 @@
 using TMPro;
-using UnityEditor.Overlays;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 public class GiftPlayerController : PlayerObject
 {
     [SerializeField] private Rigidbody _rigidbody;
     [SerializeField] private Transform _model;
-
     [SerializeField] private float _moveSpeed = 5f;
 
     [SerializeField] private Transform _handsPivot;

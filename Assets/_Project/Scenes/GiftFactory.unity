@@ -3627,7 +3627,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 120
+  m_text: 90
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -3719,7 +3719,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4cc82fdd895fac4c9ca61cfa3aceb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GiftGameCounter
-  _seconds: 120
+  _seconds: 90
   _timerText: {fileID: 1120979321}
 --- !u!1 &1154626488
 GameObject:
@@ -4193,7 +4193,6 @@ MonoBehaviour:
   _countdownText: {fileID: 584689827}
   _countdownDuration: 1
   _conveyer: {fileID: 671902192}
-  _counter: {fileID: 1120979323}
 --- !u!4 &1364359689
 Transform:
   m_ObjectHideFlags: 0

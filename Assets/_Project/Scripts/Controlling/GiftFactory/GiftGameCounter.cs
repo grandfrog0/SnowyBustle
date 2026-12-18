@@ -10,6 +10,16 @@ public class GiftGameCounter : MonoBehaviour
     [SerializeField] private int _seconds = 180;
     [SerializeField] private TMP_Text _timerText;
 
+    private void Start()
+    {
+        GiftPlayerSpawner.OnGameStart += StartTimer;
+    }
+
+    private void OnDestroy()
+    {
+        GiftPlayerSpawner.OnGameStart -= StartTimer;
+    }
+
     public void StartTimer()
     {
         StartCoroutine(TimerRoutine(_seconds));

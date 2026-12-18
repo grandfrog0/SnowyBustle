@@ -69,6 +69,8 @@ public class GiftPlayerController : PlayerObject
         {
             _model.forward = Vector3.Slerp(_model.forward, _rigidbody.linearVelocity, 100 * Time.fixedDeltaTime);
         }
+
+        _playerView.Animator.SetBool("IsRunning", direction != Vector3.zero);
     }
 
     private void HandleHands()

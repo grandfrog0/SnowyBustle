@@ -49,5 +49,6 @@ public class GiftScoreCounter : MonoBehaviour
     private void OnDestroy()
     {
         Camin.OnScoreAdded -= AddScore;
+        GiftGameCounter.OnTimerFinish -= OnTimerFinish;
     }
 }

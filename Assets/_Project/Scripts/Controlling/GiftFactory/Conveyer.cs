@@ -32,7 +32,7 @@ public class Conveyer : MonoBehaviour
         _offset = Vector2.zero;
         SetOffset();
 
-        StartConveyer();
+        GiftPlayerSpawner.OnGameStart += StartConveyer;
     }
 
     private void FixedUpdate()
@@ -79,5 +79,10 @@ public class Conveyer : MonoBehaviour
 
             yield return new WaitForSeconds(_spawnPeriod);
         }
+    }
+
+    private void OnDestroy()
+    {
+        GiftPlayerSpawner.OnGameStart -= StartConveyer;
     }
 }

@@ -37,13 +37,11 @@ public class SnowmanController : MonoBehaviour
             return;
         }
 
-        float distance = Vector3.Distance(
-            transform.position, _target.position);
+        float distance = Vector3.Distance(transform.position, _target.position);
 
         if (distance > _stopDistance)
         {
-            Vector3 direction =
-                (_target.position - transform.position).normalized;
+            Vector3 direction = (_target.position - transform.position).normalized;
 
             transform.position += direction * _speed * Time.deltaTime;
         }
@@ -69,10 +67,7 @@ public class SnowmanController : MonoBehaviour
         Vector3 direction =
             (_target.position - _shootPoint.position).normalized;
 
-        GameObject snowBall = Instantiate(
-            _snowBallPrefab,
-            _shootPoint.position,
-            Quaternion.identity);
+        GameObject snowBall = Instantiate(_snowBallPrefab, _shootPoint.position, Quaternion.identity);
         CancelShotWarning();
 
         Rigidbody rb = snowBall.GetComponent<Rigidbody>();
@@ -99,8 +94,7 @@ public class SnowmanController : MonoBehaviour
 
     private Transform FindNearestPlayer()
     {
-        GameObject[] players =
-            GameObject.FindGameObjectsWithTag("Player");
+        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
 
         Transform nearestPlayer = null;
         float minDistance = Mathf.Infinity;
@@ -147,8 +141,7 @@ public class SnowmanController : MonoBehaviour
 
         _hasHitPlayer = true;
 
-        PlayerStats playerStats =
-            other.GetComponent<PlayerStats>();
+        PlayerStats playerStats = other.GetComponent<PlayerStats>();
 
         if (playerStats != null)
         {

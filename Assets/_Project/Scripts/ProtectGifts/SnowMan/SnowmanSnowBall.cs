@@ -15,8 +15,7 @@ public class SnowmanSnowBall : MonoBehaviour
         if (!collision.gameObject.CompareTag("Player"))
             return;
 
-        PlayerStats playerStats =
-            collision.gameObject.GetComponent<PlayerStats>();
+        PlayerStats playerStats = collision.gameObject.GetComponent<PlayerStats>();
 
         if (playerStats != null)
         {

@@ -12,7 +12,8 @@ public class SpawnPlayersTest : MonoBehaviour
     [SerializeField] private GameObject _playerPrefab;
     [SerializeField] private Transform[] _startPoints;
 
-    private readonly Dictionary<string, GameObject> _players = new Dictionary<string, GameObject>();
+    private readonly Dictionary<string, GameObject> _players =
+        new Dictionary<string, GameObject>();
 
     private void Start()
     {
@@ -42,6 +43,8 @@ public class SpawnPlayersTest : MonoBehaviour
 
         _partyService.OnPlayerDisconnected += RemovePlayer;
 
+        Debug.Log(_minigameDataContainer.PlayerInputs.Count);
+
         foreach (IPlayerInput playerInput in _minigameDataContainer.PlayerInputs)
         {
             SpawnPlayer(playerInput);
@@ -51,7 +54,9 @@ public class SpawnPlayersTest : MonoBehaviour
     private void OnDestroy()
     {
         if (_partyService != null)
+        {
             _partyService.OnPlayerDisconnected -= RemovePlayer;
+        }
     }
 
     private void SpawnPlayer(IPlayerInput playerInput)
@@ -75,7 +80,7 @@ public class SpawnPlayersTest : MonoBehaviour
 
         if (_startPoints[index] == null)
         {
-            Debug.LogError("Точка появления " + index + " не назначена!");
+            Debug.LogError("Точка появления не назначена!");
             return;
         }
 
@@ -85,20 +90,24 @@ public class SpawnPlayersTest : MonoBehaviour
             Quaternion.identity
         );
 
-        PlayerControllers controller = player.GetComponent<PlayerControllers>();
+        PlayerCharacterController controller =
+            player.GetComponent<PlayerCharacterController>();
+
         PlayerStats stats = player.GetComponent<PlayerStats>();
-        PlayerView playerView = player.GetComponentInChildren<PlayerView>(true);
+
+        PlayerView playerView =
+            player.GetComponentInChildren<PlayerView>(true);
 
         if (controller == null || stats == null)
         {
-            Debug.LogError("На префабе отсутствует PlayerControllers или PlayerStats!");
+            Debug.LogError("PlayerCharacterController или PlayerStats не найден!");
             Destroy(player);
             return;
         }
 
         if (playerView == null)
         {
-            Debug.LogError("PlayerView не найден на префабе!");
+            Debug.LogError("PlayerView не найден!");
             Destroy(player);
             return;
         }
@@ -106,8 +115,8 @@ public class SpawnPlayersTest : MonoBehaviour
         playerView.SetIndex(playerInput.Index);
         playerView.SetName(playerInput.Name);
 
+        // Передаем управление новому контроллеру
         controller.SetPlayer(playerInput);
-        controller.SetMovementEnabled(false);
 
         _players.Add(playerInput.Id, player);
     }
@@ -121,6 +130,7 @@ public class SpawnPlayersTest : MonoBehaviour
             return;
 
         Destroy(player);
+
         _players.Remove(playerInput.Id);
 
         _minigameDataContainer.PlayerInputs.Remove(playerInput);

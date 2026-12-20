@@ -152,8 +152,8 @@ public class SnowmanLidearbord : MonoBehaviour
         {
             PlayerStats player = sortedPlayers[i];
 
-            PlayerControllers controller =
-                player.GetComponent<PlayerControllers>();
+            PlayerCharacterController controller =
+                player.GetComponent<PlayerCharacterController>();
 
             string playerName = controller != null
                 ? controller.PlayerName
@@ -181,8 +181,8 @@ public class SnowmanLidearbord : MonoBehaviour
             if (player == null)
                 continue;
 
-            PlayerControllers controller =
-                player.GetComponent<PlayerControllers>();
+            PlayerCharacterController controller =
+                player.GetComponent<PlayerCharacterController>();
 
             if (controller == null)
                 continue;
@@ -212,16 +212,12 @@ public class SnowmanLidearbord : MonoBehaviour
 
     private MinigameStatDto GetOrCreateStat()
     {
-        if (_minigameDataContainer == null ||
-            _minigameDataContainer.Info == null ||
-            _leaderboardContainer == null ||
-            _leaderboardContainer.LeaderboardDto == null)
+        if (_minigameDataContainer == null || _minigameDataContainer.Info == null || _leaderboardContainer == null || _leaderboardContainer.LeaderboardDto == null)
         {
             return null;
         }
 
-        List<MinigameStatDto> stats =
-            _leaderboardContainer.LeaderboardDto.MinigameStats;
+        List<MinigameStatDto> stats = _leaderboardContainer.LeaderboardDto.MinigameStats;
 
         if (stats == null)
             return null;

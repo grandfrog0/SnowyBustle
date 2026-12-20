@@ -1,21 +1,37 @@
+
 using UnityEngine;
 
 public class ThrowBall : MonoBehaviour
 {
-    [SerializeField] private SpawnBall _spawnBall;
     [SerializeField] private float _throwForce = 10f;
 
-    public void Throw(Vector3 direction)
+    public void Throw(GameObject ball, Vector3 direction)
     {
-        GameObject ball = _spawnBall.CurrentBall;
-
         if (ball == null)
             return;
-        ball.transform.SetParent(null); // Отсоединяем снежок от руки
+
+        // Отсоединяем снежок от руки
+        ball.transform.SetParent(null);
+
         Rigidbody rb = ball.GetComponent<Rigidbody>();
+
+        if (rb == null)
+        {
+            Debug.LogError("У снежка отсутствует Rigidbody!");
+            Destroy(ball);
+            return;
+        }
+
+        // Включаем физику
         rb.isKinematic = false;
+
+        // Нормализуем направление
         direction.Normalize();
-        rb.AddForce(direction * _throwForce, ForceMode.Impulse);// Придаём снежку импульс
-        _spawnBall.ClearBall();
+
+        // Придаем снежку импульс
+        rb.AddForce(
+            direction * _throwForce,
+            ForceMode.Impulse
+        );
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,6 +11,8 @@ using Zenject;
 
 public class GiftPlayerSpawner : MonoBehaviour
 {
+    public static event Action OnGameStart;
+
     [Inject] private PartyService _partyService;
     [Inject] private MinigameDataContainer _minigameDataContainer;
 
@@ -19,7 +22,6 @@ public class GiftPlayerSpawner : MonoBehaviour
     [SerializeField] private TMP_Text _countdownText;
     [SerializeField] private float _countdownDuration = 1f;
     [SerializeField] private Conveyer _conveyer;
-    [SerializeField] private GiftGameCounter _counter;
 
     private HashSet<GiftPlayerController> _players = new();
 
@@ -105,7 +107,7 @@ public class GiftPlayerSpawner : MonoBehaviour
             _countdownText.gameObject.SetActive(false);
         }
 
-        _counter.StartTimer();
+        OnGameStart?.Invoke();
     }
 
     private void RemovePlayer(IPlayerInput playerInput)

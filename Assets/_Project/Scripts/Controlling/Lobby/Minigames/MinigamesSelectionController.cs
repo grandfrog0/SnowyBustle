@@ -24,7 +24,14 @@ public class MinigamesSelectionController : MonoBehaviour
 
     public void Initialize(MinigameInfo startMinigame)
     {
-        SetMinigame(startMinigame ?? _minigameInfos[0]);
+        _selectedIndex = _minigameInfos.IndexOf(startMinigame);
+
+        if (_selectedIndex == -1)
+        {
+            _selectedIndex = 0;
+        }
+
+        SetMinigame(_minigameInfos[_selectedIndex]);
         Select();
     }
 

@@ -1,7 +1,7 @@
 
 using UnityEngine;
 
-public class SpawnBall : MonoBehaviour
+public class SpawnBalls : MonoBehaviour
 {
     [SerializeField] private GameObject _ballPrefab;
     [SerializeField] private Transform _spawnPoint;
@@ -16,55 +16,55 @@ public class SpawnBall : MonoBehaviour
         if (_currentBall != null)
             return;
 
-        _currentBall = Instantiate(
+        if (SnowballPool.Instance == null)
+        {
+            Debug.LogError("SnowballPool не найден в сцене!");
+            return;
+        }
+
+        _currentBall = SnowballPool.Instance.Get(
             _ballPrefab,
             _spawnPoint.position,
             _spawnPoint.rotation
         );
 
-        // Назначаем владельца снежка
+        if (_currentBall == null)
+            return;
+
         SnowBall snowBall = _currentBall.GetComponent<SnowBall>();
-        snowBall.SetOwner(_playerStats);
 
-        // Отсоединяем столкновения со своим игроком
-        Collider ballCollider = _currentBall.GetComponent<Collider>();
+        if (snowBall != null)
+            snowBall.SetOwner(_playerStats);
 
-        Collider[] playerColliders = GetComponentsInChildren<Collider>();
-
-        if (ballCollider != null)
-        {
-            foreach (Collider playerCollider in playerColliders)
-            {
-                if (playerCollider != ballCollider)
-                {
-                    Physics.IgnoreCollision(
-                        ballCollider,
-                        playerCollider
-                    );
-                }
-            }
-        }
-
-        // Прикрепляем снежок к точке появления
+        // Прикрепляем снежок к руке
         _currentBall.transform.SetParent(_spawnPoint);
 
         Rigidbody rb = _currentBall.GetComponent<Rigidbody>();
-        rb.isKinematic = true;
+
+        if (rb != null)
+        {
+            rb.isKinematic = true;
+            rb.useGravity = false;
+        }
     }
 
-    // Освобождаем ссылку, не уничтожая снежок
+    // Освобождаем ссылку после броска
     public void ReleaseBall()
     {
         _currentBall = null;
     }
 
-    // Уничтожаем снежок
+    // Возвращаем снежок в пул
     public void ClearBall()
     {
-        if (_currentBall != null)
+        if (_currentBall == null)
+            return;
+
+        if (SnowballPool.Instance != null)
         {
-            Destroy(_currentBall);
-            _currentBall = null;
+            SnowballPool.Instance.Return(_currentBall);
         }
+
+        _currentBall = null;
     }
 }

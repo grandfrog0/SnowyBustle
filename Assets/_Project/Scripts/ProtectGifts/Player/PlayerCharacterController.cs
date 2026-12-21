@@ -21,7 +21,7 @@ public class PlayerCharacterController : MonoBehaviour
     [SerializeField] private float _armMoveSpeed = 8f;
 
     [Header("Снежок")]
-    [SerializeField] private SpawnBall _spawnBall;
+    [SerializeField] private SpawnBalls _spawnBall;
     [SerializeField] private ThrowBall _throwBall;
 
     [Header("Выбывание")]
@@ -33,9 +33,7 @@ public class PlayerCharacterController : MonoBehaviour
 
     private Vector3 _restArmPosition;
 
-    public string PlayerName => _playerInput != null
-        ? _playerInput.Name
-        : "";
+    public string PlayerName => _playerInput != null ? _playerInput.Name : "";
 
     private void Awake()
     {
@@ -89,10 +87,7 @@ public class PlayerCharacterController : MonoBehaviour
     // Движение игрока через CharacterController
     private void HandleMove()
     {
-        _direction = new Vector3(
-            _playerInput.Move.x,
-            0f,
-            _playerInput.Move.y
+        _direction = new Vector3(_playerInput.Move.x, 0f, _playerInput.Move.y
         );
 
         // Ограничиваем скорость по диагонали
@@ -102,8 +97,7 @@ public class PlayerCharacterController : MonoBehaviour
         }
 
         // Перемещаем игрока с учетом столкновений
-        _characterController.Move(
-            _direction * _moveSpeed * Time.deltaTime
+        _characterController.Move(_direction * _moveSpeed * Time.deltaTime
         );
     }
 
@@ -112,11 +106,7 @@ public class PlayerCharacterController : MonoBehaviour
     {
         Vector2 input = _playerInput.Hands;
 
-        Vector3 direction = new Vector3(
-            input.x,
-            0f,
-            input.y
-        );
+        Vector3 direction = new Vector3(input.x, 0f, input.y);
 
         bool isInputActive = direction.sqrMagnitude > 0.05f;
 
@@ -124,26 +114,15 @@ public class PlayerCharacterController : MonoBehaviour
         {
             direction.Normalize();
 
-            Quaternion targetRotation =
-                Quaternion.LookRotation(direction);
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
 
-            _model.rotation = Quaternion.Slerp(
-                _model.rotation,
-                targetRotation,
-                _rotationSpeed * Time.deltaTime
-            );
+            _model.rotation = Quaternion.Slerp(_model.rotation, targetRotation, _rotationSpeed * Time.deltaTime);
 
             float power = Mathf.Clamp01(input.magnitude);
 
-            Vector3 targetPosition =
-                _restArmPosition +
-                Vector3.back * (_pullbackDistance * power);
+            Vector3 targetPosition =_restArmPosition + Vector3.back * (_pullbackDistance * power);
 
-            _armTarget.localPosition = Vector3.Lerp(
-                _armTarget.localPosition,
-                targetPosition,
-                _armMoveSpeed * Time.deltaTime
-            );
+            _armTarget.localPosition = Vector3.Lerp(_armTarget.localPosition, targetPosition, _armMoveSpeed * Time.deltaTime );
 
             // Начинаем замах
             if (!_isCharging)
@@ -172,11 +151,7 @@ public class PlayerCharacterController : MonoBehaviour
             }
 
             // Возвращаем руку в исходное положение
-            _armTarget.localPosition = Vector3.Lerp(
-                _armTarget.localPosition,
-                _restArmPosition,
-                _armMoveSpeed * Time.deltaTime
-            );
+            _armTarget.localPosition = Vector3.Lerp(_armTarget.localPosition, _restArmPosition, _armMoveSpeed * Time.deltaTime);
         }
     }
 

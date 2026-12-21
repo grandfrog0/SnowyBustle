@@ -10,7 +10,6 @@ public class ThrowBall : MonoBehaviour
         if (ball == null)
             return;
 
-        // Отсоединяем снежок от руки
         ball.transform.SetParent(null);
 
         Rigidbody rb = ball.GetComponent<Rigidbody>();
@@ -18,17 +17,18 @@ public class ThrowBall : MonoBehaviour
         if (rb == null)
         {
             Debug.LogError("У снежка отсутствует Rigidbody!");
-            Destroy(ball);
+
+            if (SnowballPool.Instance != null)
+                SnowballPool.Instance.Return(ball);
+
             return;
         }
 
-        // Включаем физику
         rb.isKinematic = false;
+        rb.useGravity = true;
 
-        // Нормализуем направление
         direction.Normalize();
 
-        // Придаем снежку импульс
         rb.AddForce(
             direction * _throwForce,
             ForceMode.Impulse

@@ -14,6 +14,11 @@ public class SnowmanController : MonoBehaviour
     [Header("Движение")]
     [SerializeField] private float _stopDistance = 0.5f;
 
+    [Header("Поиск игрока")]
+    [SerializeField] private float _targetUpdateInterval = 0.25f;
+
+    private float _targetUpdateTimer;
+
     [Header("Стрельба")]
     [SerializeField] private GameObject _snowBallPrefab;
     [SerializeField] private Transform _shootPoint;
@@ -29,7 +34,14 @@ public class SnowmanController : MonoBehaviour
 
     private void Update()
     {
-        _target = FindNearestPlayer();
+        // Периодически обновляем цель
+        _targetUpdateTimer -= Time.deltaTime;
+
+        if (_targetUpdateTimer <= 0f)
+        {
+            _target = FindNearestPlayer();
+            _targetUpdateTimer = _targetUpdateInterval;
+        }
 
         if (_target == null)
         {
@@ -37,16 +49,19 @@ public class SnowmanController : MonoBehaviour
             return;
         }
 
-        float distance = Vector3.Distance(transform.position, _target.position);
+        Vector3 offset = _target.position - transform.position;
+        float distanceSqr = offset.sqrMagnitude;
 
-        if (distance > _stopDistance)
+        // Движение к игроку
+        if (distanceSqr > _stopDistance * _stopDistance)
         {
-            Vector3 direction = (_target.position - transform.position).normalized;
+            Vector3 direction = offset.normalized;
 
             transform.position += direction * _speed * Time.deltaTime;
         }
 
-        if (distance <= _shootDistance)
+        // Проверяем расстояние до игрока
+        if (distanceSqr <= _shootDistance * _shootDistance)
         {
             PrepareShoot();
         }
@@ -56,28 +71,31 @@ public class SnowmanController : MonoBehaviour
         }
     }
 
-    private void Shoot()
+    private Transform FindNearestPlayer()
     {
-        if (Time.time < _nextShootTime)
-            return;
+        Transform nearestPlayer = null;
 
-        if (_snowBallPrefab == null || _shootPoint == null)
-            return;
+        float minDistanceSqr = Mathf.Infinity;
 
-        Vector3 direction =
-            (_target.position - _shootPoint.position).normalized;
+        // Берём игроков из общего списка
+        var players = PlayerStats.Players;
 
-        GameObject snowBall = Instantiate(_snowBallPrefab, _shootPoint.position, Quaternion.identity);
-        CancelShotWarning();
-
-        Rigidbody rb = snowBall.GetComponent<Rigidbody>();
-
-        if (rb != null)
+        foreach (PlayerStats player in players)
         {
-            rb.AddForce(direction * _throwForce, ForceMode.Impulse);
+            if (player == null || player.IsEliminated)
+                continue;
+
+            float distanceSqr =
+                (transform.position - player.transform.position).sqrMagnitude;
+
+            if (distanceSqr < minDistanceSqr)
+            {
+                minDistanceSqr = distanceSqr;
+                nearestPlayer = player.transform;
+            }
         }
 
-        _nextShootTime = Time.time + _shootCooldown;
+        return nearestPlayer;
     }
 
     public void Initialize(SnowmanConfig config)
@@ -88,45 +106,25 @@ public class SnowmanController : MonoBehaviour
 
         _healthSlider = GetComponentInChildren<Slider>();
 
-        _healthSlider.maxValue = _hp;
-        _healthSlider.value = _hp;
-    }
-
-    private Transform FindNearestPlayer()
-    {
-        GameObject[] players = GameObject.FindGameObjectsWithTag("Player");
-
-        Transform nearestPlayer = null;
-        float minDistance = Mathf.Infinity;
-
-        foreach (GameObject player in players)
+        if (_healthSlider != null)
         {
-            PlayerStats stats = player.GetComponent<PlayerStats>();
-
-            if (stats == null || stats.IsEliminated)
-                continue;
-
-            float distance = Vector3.Distance(
-                transform.position, player.transform.position);
-
-            if (distance < minDistance)
-            {
-                minDistance = distance;
-                nearestPlayer = player.transform;
-            }
+            _healthSlider.maxValue = _hp;
+            _healthSlider.value = _hp;
         }
-
-        return nearestPlayer;
     }
 
     public void TakeDamage(int damage, PlayerStats attacker)
     {
         _hp -= damage;
-        _healthSlider.value = _hp;
+
+        if (_healthSlider != null)
+            _healthSlider.value = _hp;
 
         if (_hp <= 0)
         {
-            attacker.AddScore(_config.Score);
+            if (attacker != null)
+                attacker.AddScore(_config.Score);
+
             Destroy(gameObject);
         }
     }
@@ -148,6 +146,7 @@ public class SnowmanController : MonoBehaviour
             playerStats.LoseLife();
         }
     }
+
     private void PrepareShoot()
     {
         if (!_isPreparingShot)
@@ -158,16 +157,63 @@ public class SnowmanController : MonoBehaviour
             _isPreparingShot = true;
             _warningTimer = _warningTime;
 
-            _fireWarning.SetActive(true);
+            if (_fireWarning != null)
+                _fireWarning.SetActive(true);
         }
 
         _warningTimer -= Time.deltaTime;
 
-        if (_warningTimer <= 0)
+        if (_warningTimer <= 0f)
         {
             Shoot();
         }
     }
+
+
+    private void Shoot()
+    {
+        if (Time.time < _nextShootTime)
+            return;
+
+        if (_target == null || _snowBallPrefab == null || _shootPoint == null)
+            return;
+
+        if (SnowballPool.Instance == null)
+        {
+            Debug.LogError("SnowballPool не найден!");
+            return;
+        }
+
+        Vector3 direction =
+            (_target.position - _shootPoint.position).normalized;
+
+        GameObject snowBall = SnowballPool.Instance.Get(
+            _snowBallPrefab,
+            _shootPoint.position,
+            Quaternion.identity
+        );
+
+        if (snowBall == null)
+            return;
+
+        Rigidbody rb = snowBall.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.useGravity = true;
+
+            rb.AddForce(
+                direction * _throwForce,
+                ForceMode.Impulse
+            );
+        }
+
+        _nextShootTime = Time.time + _shootCooldown;
+
+        CancelShotWarning();
+    }
+
 
     private void CancelShotWarning()
     {

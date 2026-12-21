@@ -7,10 +7,22 @@ public class SnowBall : MonoBehaviour
     [SerializeField] private float _lifeTime = 5f;
 
     private PlayerStats _owner;
+    private float _timer;
 
-    private void Start()
+    private void OnEnable()
     {
-        Destroy(gameObject, _lifeTime);
+        _timer = _lifeTime;
+        _owner = null;
+    }
+
+    private void Update()
+    {
+        _timer -= Time.deltaTime;
+
+        if (_timer <= 0f)
+        {
+            ReturnToPool();
+        }
     }
 
     public void SetOwner(PlayerStats owner)
@@ -20,24 +32,28 @@ public class SnowBall : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        Debug.Log("Снежок столкнулся с: " + collision.gameObject.name);
+        PlayerStats hitPlayer = collision.gameObject.GetComponentInParent<PlayerStats>();
 
-        // Не уничтожаем снежок при столкновении со своим игроком
-        PlayerStats hitPlayer =
-            collision.gameObject.GetComponentInParent<PlayerStats>();
-
+        // Не попадаем в своего игрока
         if (hitPlayer != null && hitPlayer == _owner)
             return;
 
-        // Проверяем попадание в снеговика
-        SnowmanController snowman =
-            collision.gameObject.GetComponentInParent<SnowmanController>();
+        SnowmanController snowman = collision.gameObject.GetComponentInParent<SnowmanController>();
 
         if (snowman != null)
         {
             snowman.TakeDamage(_damage, _owner);
         }
 
-        Destroy(gameObject);
+        ReturnToPool();
+    }
+
+    private void ReturnToPool()
+    {
+        if (SnowballPool.Instance != null)
+        {
+            SnowballPool.Instance.Return(gameObject);
+        }
+            
     }
 }

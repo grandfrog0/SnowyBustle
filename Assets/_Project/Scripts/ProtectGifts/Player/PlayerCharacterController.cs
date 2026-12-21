@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class PlayerCharacterController : MonoBehaviour
 {
+    [SerializeField] private PlayerView _playerView;
     [Header("Движение")]
     [SerializeField] private float _moveSpeed = 5f;
 
@@ -34,6 +35,7 @@ public class PlayerCharacterController : MonoBehaviour
     private Vector3 _restArmPosition;
 
     public string PlayerName => _playerInput != null ? _playerInput.Name : "";
+
 
     private void Awake()
     {
@@ -99,6 +101,7 @@ public class PlayerCharacterController : MonoBehaviour
         // Перемещаем игрока с учетом столкновений
         _characterController.Move(_direction * _moveSpeed * Time.deltaTime
         );
+        _playerView.Animator.SetBool("IsRunning", _direction != Vector3.zero);
     }
 
     // Поворот и управление рукой

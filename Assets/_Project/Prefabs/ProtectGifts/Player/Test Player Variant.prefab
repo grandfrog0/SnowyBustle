@@ -1093,6 +1093,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 36e06d2257ab90448957f7265de35bf2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCharacterController
+  _playerView: {fileID: 8287464298837068424}
   _moveSpeed: 5
   _model: {fileID: 684867196460962995}
   _rotationSpeed: 10
@@ -1113,3 +1114,14 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1043762961749704301, guid: 960238aed89a5a042b4f81958a3d654d, type: 3}
   m_PrefabInstance: {fileID: 5291431230752220104}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &8287464298837068424 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4209753451465189696, guid: 960238aed89a5a042b4f81958a3d654d, type: 3}
+  m_PrefabInstance: {fileID: 5291431230752220104}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 472809422b3076441afb40383eab2252, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerView

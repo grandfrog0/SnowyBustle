@@ -19,6 +19,8 @@ public class PlayerView : MonoBehaviour
     private MaterialPropertyBlock _mainPropertyBlock;
     private MaterialPropertyBlock _secondPropertyBlock;
 
+    public Animator Animator { get; private set; }
+
     private void Awake()
     {
         _renderers = GetComponentsInChildren<SkinnedMeshRenderer>(true);
@@ -26,6 +28,8 @@ public class PlayerView : MonoBehaviour
         _facePropertyBlock = new MaterialPropertyBlock();
         _mainPropertyBlock = new MaterialPropertyBlock();
         _secondPropertyBlock = new MaterialPropertyBlock();
+
+        Animator = GetComponent<Animator>();
     }
 
     public void SetName(string name)

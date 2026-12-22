@@ -10,7 +10,7 @@ public class SnowmanLidearbord : MonoBehaviour
 {
     [Inject] private MinigameDataContainer _minigameDataContainer;
     [Inject] private LeaderboardContainer _leaderboardContainer;
-    
+
     [SerializeField] private UnityEngine.UI.Button _lobbyButton;
     [SerializeField] private int _lobbySceneIndex = 0;
 
@@ -18,11 +18,16 @@ public class SnowmanLidearbord : MonoBehaviour
     [SerializeField] private float _gameDuration = 120f;
     [SerializeField] private TMP_Text _timerText;
 
-    [Header("Панель окончания")]
+    [Header("Панель окончания игры")]
     [SerializeField] private GameObject _endPanel;
     [SerializeField] private TMP_Text _endTitle;
     [SerializeField] private TMP_Text _elapsedTimeText;
     [SerializeField] private TMP_Text _resultsText;
+
+    [Header("Панель победы")]
+    [SerializeField] private GameObject _victoryPanel;
+    [SerializeField] private TMP_Text _winnerText;
+    [SerializeField] private TMP_Text _victoryResultsText;
 
     private PlayerStats[] _players;
 
@@ -37,6 +42,9 @@ public class SnowmanLidearbord : MonoBehaviour
 
         if (_endPanel != null)
             _endPanel.SetActive(false);
+
+        if (_victoryPanel != null)
+            _victoryPanel.SetActive(false);
 
         if (_lobbyButton != null)
             _lobbyButton.onClick.AddListener(GoToLobby);
@@ -59,7 +67,7 @@ public class SnowmanLidearbord : MonoBehaviour
 
         if (_timer <= 0f)
         {
-            EndGame();
+            EndGame(true);
             return;
         }
 
@@ -89,7 +97,6 @@ public class SnowmanLidearbord : MonoBehaviour
 
     private void CheckPlayers()
     {
-        // Повторно ищем игроков, если они ещё не появились в сцене
         if (_players == null || _players.Length == 0)
             FindPlayers();
 
@@ -102,20 +109,35 @@ public class SnowmanLidearbord : MonoBehaviour
                 return;
         }
 
-        EndGame();
+        EndGame(false);
     }
 
-    private void EndGame()
+    private void EndGame(bool timerFinished)
     {
         if (_gameEnded)
             return;
 
         _gameEnded = true;
 
+        // Обновляем список игроков перед подсчётом результатов
+        FindPlayers();
+
         float elapsedTime = Time.time - _startTime;
 
         SaveResults();
-        ShowResults(elapsedTime);
+
+        int alivePlayers = _players.Count(
+            p => p != null && !p.IsEliminated
+        );
+
+        if (timerFinished && alivePlayers > 0)
+        {
+            ShowVictory();
+        }
+        else
+        {
+            ShowResults(elapsedTime);
+        }
 
         Debug.Log("Игра окончена!");
     }
@@ -134,6 +156,45 @@ public class SnowmanLidearbord : MonoBehaviour
 
         if (_resultsText != null)
             _resultsText.text = BuildResults();
+    }
+
+    private void ShowVictory()
+    {
+        if (_victoryPanel != null)
+            _victoryPanel.SetActive(true);
+
+        if (_winnerText != null)
+            _winnerText.text = "ПОБЕДИТЕЛЬ: " + GetWinner();
+
+        // Выводим результаты всех игроков
+        if (_victoryResultsText != null)
+            _victoryResultsText.text = BuildResults();
+    }
+
+    private string GetWinner()
+    {
+        List<PlayerStats> alivePlayers = _players
+            .Where(p => p != null && !p.IsEliminated)
+            .OrderByDescending(p => p.Score)
+            .ToList();
+
+        if (alivePlayers.Count == 0)
+            return "Нет победителя";
+
+        PlayerStats winner = alivePlayers[0];
+
+        if (alivePlayers.Count > 1 &&
+            alivePlayers[1].Score == winner.Score)
+        {
+            return "НИЧЬЯ!";
+        }
+
+        PlayerCharacterController controller =
+            winner.GetComponent<PlayerCharacterController>();
+
+        return controller != null
+            ? controller.PlayerName
+            : "Победитель";
     }
 
     private string BuildResults()
@@ -197,7 +258,6 @@ public class SnowmanLidearbord : MonoBehaviour
 
             int oldScore = oldRating != null ? oldRating.Score : 0;
 
-            // Удаляем старые записи, чтобы не создавать дубликаты
             stat.PlayerRatings.RemoveAll(x => x.Name == playerName);
 
             stat.AddRating(new PlayerRating
@@ -212,12 +272,16 @@ public class SnowmanLidearbord : MonoBehaviour
 
     private MinigameStatDto GetOrCreateStat()
     {
-        if (_minigameDataContainer == null || _minigameDataContainer.Info == null || _leaderboardContainer == null || _leaderboardContainer.LeaderboardDto == null)
+        if (_minigameDataContainer == null ||
+            _minigameDataContainer.Info == null ||
+            _leaderboardContainer == null ||
+            _leaderboardContainer.LeaderboardDto == null)
         {
             return null;
         }
 
-        List<MinigameStatDto> stats = _leaderboardContainer.LeaderboardDto.MinigameStats;
+        List<MinigameStatDto> stats =
+            _leaderboardContainer.LeaderboardDto.MinigameStats;
 
         if (stats == null)
             return null;
@@ -234,10 +298,13 @@ public class SnowmanLidearbord : MonoBehaviour
 
         return stat;
     }
+
     private void GoToLobby()
     {
-        UnityEngine.SceneManagement.SceneManager.LoadScene(_lobbySceneIndex);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            _lobbySceneIndex);
     }
+
     private void OnDestroy()
     {
         if (_lobbyButton != null)

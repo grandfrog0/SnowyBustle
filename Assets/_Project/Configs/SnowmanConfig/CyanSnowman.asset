@@ -15,6 +15,6 @@ MonoBehaviour:
   _name: CyanSnowman
   _hp: 2
   _scoreValue: 1
-  _speed: 0.5
+  _speed: 2.7
   _prefab: {fileID: 6112473017018251545, guid: 33a63566fe3eed94f804cbba0b70b34d, type: 3}
   _spawnWeight: 60

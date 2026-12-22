@@ -624,7 +624,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30ebeb3fb9d533845be2f2f64e4f0789, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SnowmanController
-  _stopDistance: 0.2
+  _stopDistance: 1
+  _targetUpdateInterval: 0.25
   _snowBallPrefab: {fileID: 3775588536013636151, guid: 01c493472b2e24640a54a0e89f7afbd0, type: 3}
   _shootPoint: {fileID: 4313915994823475895}
   _shootDistance: 8

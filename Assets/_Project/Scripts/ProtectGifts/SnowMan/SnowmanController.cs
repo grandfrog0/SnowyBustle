@@ -12,7 +12,7 @@ public class SnowmanController : MonoBehaviour
     private bool _hasHitPlayer;
 
     [Header("Движение")]
-    [SerializeField] private float _stopDistance = 0.5f;
+    [SerializeField] private float _stopDistance = 1.5f;
 
     [Header("Поиск игрока")]
     [SerializeField] private float _targetUpdateInterval = 0.25f;
@@ -34,7 +34,6 @@ public class SnowmanController : MonoBehaviour
 
     private void Update()
     {
-        // Периодически обновляем цель
         _targetUpdateTimer -= Time.deltaTime;
 
         if (_targetUpdateTimer <= 0f)
@@ -50,18 +49,27 @@ public class SnowmanController : MonoBehaviour
         }
 
         Vector3 offset = _target.position - transform.position;
-        float distanceSqr = offset.sqrMagnitude;
 
-        // Движение к игроку
-        if (distanceSqr > _stopDistance * _stopDistance)
+        // Не учитываем высоту при движении
+        offset.y = 0f;
+
+        float distance = offset.magnitude;
+
+        // Движение к игроку с ограничением расстояния
+        if (distance > _stopDistance)
         {
             Vector3 direction = offset.normalized;
 
-            transform.position += direction * _speed * Time.deltaTime;
+            float moveDistance = Mathf.Min(
+                _speed * Time.deltaTime,
+                distance - _stopDistance
+            );
+
+            transform.position += direction * moveDistance;
         }
 
-        // Проверяем расстояние до игрока
-        if (distanceSqr <= _shootDistance * _shootDistance)
+        // Проверяем расстояние до игрока для стрельбы
+        if (distance <= _shootDistance)
         {
             PrepareShoot();
         }
@@ -74,10 +82,8 @@ public class SnowmanController : MonoBehaviour
     private Transform FindNearestPlayer()
     {
         Transform nearestPlayer = null;
-
         float minDistanceSqr = Mathf.Infinity;
 
-        // Берём игроков из общего списка
         var players = PlayerStats.Players;
 
         foreach (PlayerStats player in players)
@@ -169,7 +175,6 @@ public class SnowmanController : MonoBehaviour
         }
     }
 
-
     private void Shoot()
     {
         if (Time.time < _nextShootTime)
@@ -213,7 +218,6 @@ public class SnowmanController : MonoBehaviour
 
         CancelShotWarning();
     }
-
 
     private void CancelShotWarning()
     {

@@ -15,6 +15,6 @@ MonoBehaviour:
   _name: BlueSnowman
   _hp: 6
   _scoreValue: 1
-  _speed: 0.1
+  _speed: 2
   _prefab: {fileID: 8899252936084686081, guid: d43ae8402bea6c54e85e701ac7bec4d1, type: 3}
   _spawnWeight: 30

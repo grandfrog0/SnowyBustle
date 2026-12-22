@@ -15,6 +15,6 @@ MonoBehaviour:
   _name: RedSnowman
   _hp: 10
   _scoreValue: 1
-  _speed: 0.1
+  _speed: 1.5
   _prefab: {fileID: 2482118944423607258, guid: 9114d1069e8b5c4429f1948e9def5fba, type: 3}
   _spawnWeight: 10

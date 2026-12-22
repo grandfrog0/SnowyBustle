@@ -39,7 +39,6 @@ public class PlayerCharacterController : MonoBehaviour
 
     private void Awake()
     {
-        // Получаем CharacterController
         _characterController = GetComponent<CharacterController>();
 
         if (_characterController == null)
@@ -49,23 +48,18 @@ public class PlayerCharacterController : MonoBehaviour
             return;
         }
 
-        // Получаем характеристики игрока
         _playerStats = GetComponent<PlayerStats>();
 
         if (_playerStats != null)
         {
             _playerStats.OnPlayerEliminated += HandleElimination;
         }
-
-        // Запоминаем положение руки
         _restArmPosition = _armTarget.localPosition;
 
         _rightArm.SetTarget(_armTarget);
 
         _eliminatedCanvas.SetActive(false);
     }
-
-    // Получаем управление игрока
     public void SetPlayer(IPlayerInput playerInput)
     {
         _playerInput = playerInput;
@@ -89,16 +83,12 @@ public class PlayerCharacterController : MonoBehaviour
     // Движение игрока через CharacterController
     private void HandleMove()
     {
-        _direction = new Vector3(_playerInput.Move.x, 0f, _playerInput.Move.y
-        );
-
-        // Ограничиваем скорость по диагонали
+        _direction = new Vector3(_playerInput.Move.x, 0f, _playerInput.Move.y );
         if (_direction.sqrMagnitude > 1f)
         {
             _direction.Normalize();
         }
 
-        // Перемещаем игрока с учетом столкновений
         _characterController.Move(_direction * _moveSpeed * Time.deltaTime
         );
         _playerView.Animator.SetBool("IsRunning", _direction != Vector3.zero);
@@ -127,7 +117,6 @@ public class PlayerCharacterController : MonoBehaviour
 
             _armTarget.localPosition = Vector3.Lerp(_armTarget.localPosition, targetPosition, _armMoveSpeed * Time.deltaTime );
 
-            // Начинаем замах
             if (!_isCharging)
             {
                 _isCharging = true;
@@ -136,7 +125,6 @@ public class PlayerCharacterController : MonoBehaviour
         }
         else
         {
-            // Отпускаем джойстик и бросаем снежок
             if (_isCharging)
             {
                 _isCharging = false;
@@ -152,8 +140,6 @@ public class PlayerCharacterController : MonoBehaviour
                     _spawnBall.ReleaseBall();
                 }
             }
-
-            // Возвращаем руку в исходное положение
             _armTarget.localPosition = Vector3.Lerp(_armTarget.localPosition, _restArmPosition, _armMoveSpeed * Time.deltaTime);
         }
     }
@@ -163,6 +149,8 @@ public class PlayerCharacterController : MonoBehaviour
     {
         _isEliminated = true;
         _isCharging = false;
+        _direction = Vector3.zero;
+        _playerView.Animator.SetBool("IsRunning", false);
 
         _armTarget.localPosition = _restArmPosition;
 
@@ -170,6 +158,7 @@ public class PlayerCharacterController : MonoBehaviour
 
         _eliminatedCanvas.SetActive(true);
     }
+
 
     private void OnDestroy()
     {

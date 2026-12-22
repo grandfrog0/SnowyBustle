@@ -323,14 +323,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SledController
   _moveSpeed: 200
   _gravity: -20
-  _turnSpeed: 100
-  _driftStrength: 3
+  _turnSpeed: 89.4
+  _driftStrength: 1
   _driftThreshold: 0.6
-  _driftRecovery: 2
+  _driftRecovery: 1
   _turnSmooth: 5
   _driftSmooth: 3
   _collisionSlowdown: 0.5
-  _slowdownDuration: 2
+  _slowdownDuration: 2.87
 --- !u!143 &6202593100952686223
 CharacterController:
   m_ObjectHideFlags: 0

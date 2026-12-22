@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -82,16 +81,6 @@ public class SledSpawner : MonoBehaviour
         controller.SetMovementEnabled(false);
 
         _playerSleds.Add(playerInput.Id, sled);
-
-        if (playerInput.Index == 0)
-        {
-            SledCameraController cameraController = Camera.main != null ? Camera.main.GetComponent<SledCameraController>() : null;
-
-            if (cameraController != null)
-            {
-                cameraController.SetTarget(sled.transform);
-            }
-        }
     }
 
     private IEnumerator StartCountdown()

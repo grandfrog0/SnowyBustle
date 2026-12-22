@@ -36,6 +36,11 @@ public class SledController : MonoBehaviour
     private float _boostTimer;
     private float _boostMultiplier = 1f;
 
+    public static readonly System.Collections.Generic.List<SledController> All = new();
+
+    private void OnEnable() => All.Add(this);
+    private void OnDisable() => All.Remove(this);
+
     private bool _canMove;
 
     public IPlayerInput Player => _playerInput;

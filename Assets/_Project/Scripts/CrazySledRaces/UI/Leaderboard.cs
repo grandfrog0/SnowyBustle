@@ -24,12 +24,16 @@ public class Leaderboard : MonoBehaviour
     [Header("Очки")]
     [Tooltip("На сколько секунд рассчитана трасса. Очки = это значение минус время игрока (минимум 1).")]
     [SerializeField] private float _maxRaceTime = 60f;
+    [Tooltip("Очки выбывшим, чтобы они тоже попадали в зачёт.")]
+    [SerializeField] private int _eliminatedPoints = 5;
 
     [Header("Экран окончания")]
     [SerializeField] private GameObject _endPanel;
     [SerializeField] private TMP_Text _endText;
     [Tooltip("Что спрятать при окончании гонки (например, LeaderboardPanel). Можно оставить пустым.")]
     [SerializeField] private GameObject _hideOnEnd;
+
+    public Transform Finish => _finish;
 
     private class Racer
     {
@@ -112,6 +116,13 @@ public class Leaderboard : MonoBehaviour
 
             if (string.IsNullOrWhiteSpace(name))
                 name = "Игрок " + (sled.Player != null ? sled.Player.Index + 1 : _racers.Count + 1);
+
+            // Очки хранятся по имени, поэтому одинаковые имена нужно различать
+            string baseName = name;
+            int number = 2;
+
+            while (_racers.Exists(r => r.Name == name))
+                name = baseName + " (" + number++ + ")";
 
             _racers.Add(new Racer { Sled = sled, Name = name });
         }
@@ -243,7 +254,12 @@ public class Leaderboard : MonoBehaviour
         {
             if (r.Eliminated)
             {
-                sb.AppendLine("- " + r.Name + " (выбыл)");
+                sb.Append("- ").Append(r.Name).Append(" (выбыл)");
+
+                if (showResults)
+                    sb.Append("   +").Append(r.Points);
+
+                sb.AppendLine();
                 continue;
             }
 
@@ -285,7 +301,7 @@ public class Leaderboard : MonoBehaviour
         {
             if (r.Eliminated || !r.Finished)
             {
-                r.Points = 0;
+                r.Points = _eliminatedPoints;
                 continue;
             }
 
